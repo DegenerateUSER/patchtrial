@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head><title>PatchTrial synthetic subscriptions</title></head>
+  <body>
+    <outline text="90" title="90">
+      <outline type="rss" text="Ninety Feed" title="Ninety Feed" xmlUrl="https://example.test/90.xml" />
+    </outline>
+    <outline text="42" title="42">
+      <outline type="rss" text="Forty-Two Feed" title="Forty-Two Feed" xmlUrl="https://example.test/42.xml" />
+    </outline>
+    <outline text="News" title="News">
+      <outline type="rss" text="News Feed" title="News Feed" xmlUrl="https://example.test/news.xml" />
+    </outline>
+  </body>
+</opml>

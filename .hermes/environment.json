@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "recipe": {
+    "name": "PatchTrial loopback verification",
+    "kind": "fastapi",
+    "bootstrap": [
+      "test -x .venv/bin/python && test -x frontend/node_modules/.bin/next"
+    ],
+    "build": [
+      "NEXT_TELEMETRY_DISABLED=1 npm --prefix frontend run build",
+      "npm --prefix frontend run typecheck"
+    ],
+    "test": [
+      "node --test frontend/tests/team-receipt.test.mjs frontend/tests/team-cases.test.mjs",
+      "unset PYTHONPATH PYTHONHOME; exec .venv/bin/python -m unittest discover -s tests -p 'test_*.py' -q"
+    ],
+    "start": "unset PYTHONPATH PYTHONHOME; exec .venv/bin/python -m uvicorn --factory patchtrial.web:create_app --host 127.0.0.1 --port 18769 --no-proxy-headers --no-access-log",
+    "port": 18769,
+    "readinessPath": "/api/ready",
+    "evidence": [
+      "Pinned frontend export and typecheck, receipt model tests, and Python integration suite using only the project venv",
+      "Loopback-only default demo with temporary state; no GitHub or operator credentials"
+    ]
+  }
+}

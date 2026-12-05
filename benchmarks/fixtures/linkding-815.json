@@ -1,0 +1,8 @@
+{
+  "rule": "example.test demo",
+  "urls": [
+    "https://example.test:8080/",
+    "https://example.test/",
+    "https://other.test/"
+  ]
+}

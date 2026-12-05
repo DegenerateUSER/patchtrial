@@ -1,0 +1,27 @@
+# Reviewed offline arm64 Linux worker build context only.
+# BASE_IMAGE is an admin-selected preloaded immutable digest; see TEAM-WORKER.md.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+ENV PATH=/usr/local/bin:/usr/bin:/bin PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+WORKDIR /opt/patchtrial/code
+USER 0
+COPY requirements.release.lock /opt/patchtrial/runner.lock
+COPY benchmarks/locks/datasette.txt /opt/patchtrial/app.lock
+COPY wheels/ /opt/patchtrial/wheels/
+RUN python3.14 -m venv /opt/patchtrial/runner \
+    && python3.14 -m venv /opt/patchtrial/app \
+    && /opt/patchtrial/runner/bin/python -m pip --disable-pip-version-check install \
+       --no-index --only-binary=:all: --require-hashes --find-links=/opt/patchtrial/wheels -r /opt/patchtrial/runner.lock \
+    && /opt/patchtrial/app/bin/python -m pip --disable-pip-version-check install \
+       --no-index --only-binary=:all: --require-hashes --find-links=/opt/patchtrial/wheels -r /opt/patchtrial/app.lock \
+    && /opt/patchtrial/runner/bin/python -m pip --disable-pip-version-check check \
+    && /opt/patchtrial/app/bin/python -m pip --disable-pip-version-check check \
+    && test -x /usr/bin/git
+COPY patchtrial/ ./patchtrial/
+COPY benchmarks/ ./benchmarks/
+COPY generated/ ./generated/
+COPY datasette.git/ /opt/patchtrial/datasette.git/
+RUN chmod -R a+rX /opt/patchtrial/datasette.git /opt/patchtrial/code
+LABEL io.patchtrial.case="datasette-1681"
+USER 10000:10000
+ENTRYPOINT ["/opt/patchtrial/runner/bin/python", "-B", "-m", "patchtrial.team_guest"]

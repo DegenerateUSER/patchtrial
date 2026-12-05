@@ -1,0 +1,25 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "Local audio enclosure fixture",
+  "home_page_url": "https://example.test/",
+  "feed_url": "https://example.test/feed.json",
+  "items": [
+    {
+      "id": "fixture-audio-001",
+      "url": "https://example.test/episode",
+      "title": "Audio episode",
+      "content_html": "<p>One audio clip.</p>",
+      "date_published": "2026-10-20T12:00:00.000+00:00",
+      "attachments": [
+        {"url": "https://example.test/clip.mp3", "mime_type": "audio/mpeg", "size_in_bytes": 4096}
+      ]
+    },
+    {
+      "id": "fixture-text-002",
+      "url": "https://example.test/note",
+      "title": "Text note",
+      "content_html": "<p>A note without an attachment.</p>",
+      "date_published": "2026-10-21T12:00:00.000+00:00"
+    }
+  ]
+}

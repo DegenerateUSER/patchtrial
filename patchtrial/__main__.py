@@ -1,0 +1,146 @@
+"""Run or screen-share the local PatchTrial demo."""
+import argparse
+import asyncio
+import itertools
+import json
+from pathlib import Path
+import sys
+import time
+
+from .engine import run_trial
+from .fixtures import CASES, approve, propose
+
+
+def run_case(case):
+    proposal = propose(case)
+    return asyncio.run(run_trial(approve(proposal, proposal.digest)))
+
+
+def describe(result):
+    print(f"PatchTrial | {result['case_id']} | {result['status']} | {result['mode']}")
+    for run in result["runs"]:
+        print(f"{run['build']:>10}  {run['verdict']:<15}  HTTP {run['http_statuses']}  "
+              f"workspaces={run['state']['workspace_count']}  active={run['state']['active_count']}  "
+              f"healthy_control={'pass' if run['control_passed'] else 'fail'}")
+        print(f"{'':>12}{run['reason']}")
+    for job in result["triage"]:
+        print(f"{job['job_id']}  {job['decision']}  {job['reason']}")
+    for line in result["notes"]:
+        print(f"· {line}")
+
+
+def candidate_command(args):
+    from .candidate_git import review_commits
+    from .candidate_trial import run_candidate_trial
+
+    review = review_commits(args.repo, args.base, args.candidate, args.case)
+    if args.action == "review":
+        print(json.dumps(review.describe(), indent=2))
+        return 0
+    if args.draft_pr is not None and (args.draft_pr.exists() or args.draft_pr.is_symlink()):
+        raise ValueError("Draft path already exists; choose a new file")
+    result = asyncio.run(run_candidate_trial(review, args.reviewed_sha256))
+    if result["status"] == "VERIFIED" and args.draft_pr is not None:
+        from .candidate_report import draft_markdown
+
+        text = draft_markdown(result)
+        with args.draft_pr.open("x", encoding="utf-8") as draft:
+            draft.write(text)
+    print(json.dumps(result, indent=2))
+    return 0 if result["status"] == "VERIFIED" else 2
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    demo = commands.add_parser("demo", help="Run a known case via the CLI using its bundled expectation")
+    demo.add_argument("--case", choices=CASES, default="nova")
+    demo.add_argument("--json", action="store_true", help="Print the full evidence, including real MCP calls")
+    serve = commands.add_parser("serve", help="Start the browser console on 127.0.0.1")
+    serve.add_argument("--port", type=int, default=8765)
+    serve.add_argument("--state-dir", type=Path, help="Private directory for durable local trial receipts")
+    serve.add_argument("--operators-file", type=Path, help="Private credential file for authenticated operators")
+    serve.add_argument("--team-config", type=Path, help="Opt in to a private team GitHub Issues and review console")
+    serve.add_argument("--model-port", type=int, help="Opt in to a loopback-only local model runtime")
+    serve.add_argument("--model", help="Model alias served by the explicitly configured local runtime")
+    operators = commands.add_parser("operators", help="Create operator credentials for the loopback console")
+    operators.add_argument("--file", type=Path, required=True, help="New private operator file")
+    operators.add_argument("names", nargs="+", help="Distinct lowercase operator names")
+    burn = commands.add_parser("burn-in", help="Repeat the real MCP trials across incident fixtures")
+    burn.add_argument("--runs", type=int, default=20, choices=range(1, 51), metavar="1..50")
+    candidate = commands.add_parser("candidate", help="Review and verify a trusted local sample commit")
+    actions = candidate.add_subparsers(dest="action", required=True)
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--repo", type=Path, required=True, help="Root of the two-file sample Git repository")
+    common.add_argument("--base", required=True, help="Full original commit ID")
+    common.add_argument("--candidate", required=True, help="Full reviewed fix commit ID")
+    common.add_argument("--case", choices=CASES, default="nova")
+    actions.add_parser("review", parents=[common], help="Print the exact diff and expected outcome without executing code")
+    verify = actions.add_parser("verify", parents=[common], help="Replay after reviewing the diff and expected outcome")
+    verify.add_argument("--reviewed-sha256", required=True, help="Copy from candidate review after reviewing the diff")
+    verify.add_argument("--draft-pr", type=Path, help="Create a local Markdown file only upon verification")
+    args = parser.parse_args()
+    if args.command == "operators":
+        from .operators import create_operator_file
+        try:
+            credentials = create_operator_file(args.file, args.names)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        for name, token in credentials.items():
+            print(f"{name}: {token}")
+        return 0
+    if args.command == "candidate":
+        try:
+            return candidate_command(args)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+    if args.command == "serve":
+        if not 1024 <= args.port <= 65535:
+            parser.error("--port must be between 1024 and 65535")
+        if (args.model_port is None) != (args.model is None) or args.model_port == args.port:
+            parser.error("Specify --model and --model-port together, on a port separate from the console")
+        if args.team_config is not None and (args.operators_file is None or args.state_dir is None or args.model is not None):
+            parser.error("--team-config requires explicit --operators-file and --state-dir, without a model")
+        import uvicorn
+        from .operators import Operators
+        from .planner import LocalPlanner
+        from .web import create_app
+        try:
+            planner = None if args.model_port is None else LocalPlanner(args.model_port, args.model)
+            operator_config = None if args.operators_file is None else Operators.load(args.operators_file)
+            team = None
+            if args.team_config is not None:
+                from .team_api import TeamService
+                from .team_config import TeamConfig
+                config = TeamConfig.load(args.team_config)
+                if operator_config is None or not all(operator_config.has(name) for name in config.operator_names):
+                    raise ValueError("Provision each team member in the operator file before starting team mode")
+                team = TeamService(config)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        state_dir = args.state_dir or Path.home() / ".local" / "state" / "patchtrial"
+        uvicorn.run(create_app(planner=planner, state_dir=state_dir, operators=operator_config, team=team),
+                    host="127.0.0.1", port=args.port, proxy_headers=False, access_log=False)
+        return 0
+    if args.command == "burn-in":
+        start = time.monotonic()
+        case_ids = itertools.cycle(case for case in CASES if case != "control")
+        for number in range(1, args.runs + 1):
+            case_id = next(case_ids)
+            result = run_case(case_id)
+            print(f"{number}/{args.runs} {case_id}: {result['status']}", flush=True)
+            if result["status"] != "VERIFIED":
+                describe(result)
+                return 2
+        print(f"Verified {args.runs}/{args.runs} isolated trials in {time.monotonic() - start:.1f}s.")
+        return 0
+    result = run_case(args.case)
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        describe(result)
+    return 0 if result["status"] == "VERIFIED" else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

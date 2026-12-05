@@ -1,0 +1,14 @@
+.venv/
+.patchtrial-runtime/
+.synapse/
+__pycache__/
+*.py[cod]
+*.sqlite*
+.env
+.env.*
+.DS_Store
+/frontend/node_modules/
+/frontend/.next/
+/frontend/out/
+/frontend/next-env.d.ts
+*.tsbuildinfo

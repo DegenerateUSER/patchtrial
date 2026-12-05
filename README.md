@@ -1,0 +1,114 @@
+# PatchTrial
+
+**The alert went green. The customer was still stuck.** PatchTrial replays an approved activation case on three disposable builds of a sample SaaS. A patch that hides the error returns `200 OK` but gets rejected because no workspace was saved. A corrected candidate passes only after both attempts leave exactly one active, correctly owned workspace. This is an incident-specific verification result, not permission to merge.
+
+For the private team workflow, see [Connect a GitHub issue inbox](TEAM-CONSOLE.md).
+
+## Run it
+
+From the repository root, with `uv` and Python 3.14 available:
+
+```sh
+uv run --no-project --python 3.14 --with-requirements requirements.txt python -m patchtrial demo
+```
+
+That first dependency setup may require network access. Once the dependencies are installed, the demo has no model, API key, or remote runtime dependency. It uses the included, unmodified Synapse-generated server. A pinned virtualenv can run the same Python commands directly.
+
+```sh
+# Detailed, live evidence (digest, HTTP observations, MCP calls, and saved state)
+uv run --no-project --python 3.14 --with-requirements requirements.txt python -m patchtrial demo --case archive --json
+# All tests
+uv run --no-project --python 3.14 --with-requirements requirements.txt python -m unittest discover -s tests -v
+```
+
+### Next.js browser console
+
+From the repository root, with Node.js 22+ and npm available:
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run build
+uv run --no-project --python 3.14 --with-requirements requirements.txt python -m patchtrial serve
+```
+
+Open `http://127.0.0.1:8765`. The Next.js App Router build exports into `frontend/out/`; the Python process serves the export and API on the same local origin. No Next.js server or model is needed at runtime in guided mode. Rebuild and restart after changing frontend code. Confirm TypeScript with `npm --prefix frontend run typecheck` after a build. The CLI works without the browser build.
+
+Use a trusted local machine. Don't expose the console on your network or turn the runner into a service for untrusted candidate code. `--case control` is a meaningful negative control: it returns HOLD and exits 2 without testing candidates, because the reported failure did not occur.
+
+### Authenticated operator console
+
+Create a private state directory and issue one credential per operator. Hand each operator their generated password through a private channel. The credential file stores only the digests.
+
+```sh
+install -d -m 700 ./private-state
+python -m patchtrial operators --file ./private-state/operators.json reviewer
+python -m patchtrial serve --state-dir ./private-state --operators-file ./private-state/operators.json
+```
+
+Open the loopback console and sign in with your operator name and generated password. For remote access, use an authenticated encrypted tunnel to the host’s loopback interface. Each operator controls their own proposals and approvals, and the service runs one trial at a time. `/api/approvals/recent` shows the approval audit. Each downloadable receipt identifies the approving operator and binds the approval to the reviewed expectation. Pending approvals expire on restart, and the audit and finished receipts remain available.
+
+The authenticated console runs the same pinned synthetic fixtures. The historical adapter commands run separately from the browser console.
+
+### Start from a demo notification
+
+In **Choose an incident → Import a demo alert**, choose **Use demo alert** or paste one synthetic Grafana-format notification, then choose **Review pasted alert**. The console accepts only one untruncated `firing` alert for `WorkspaceActivationFailed` in `patchtrial-demo`, with a fingerprint and an activation/customer pair from the bundled failed fixtures. The request is limited to 16 KiB. Messages, annotations, and URLs are not used; only the reviewed references and fingerprint are bound to the approval. Importing never runs the trial by itself. A rejected import invalidates the previous approval.
+
+This is a manual local import, not a connected Grafana contact point or a production webhook. Do not paste real alerts or credentials. The built-in incident picker still works without the import.
+
+### Verify a reviewed local Git commit
+
+This CLI path accepts a **trusted local copy of the two-file sample**, with `app.py` and the original `activation.py` from `sandbox_app/` committed at the Git root. Create a branch with one direct child commit that changes only `activation.py`. It is not a general sandbox for arbitrary code. The browser demo continues to use the bundled candidates.
+
+From the PatchTrial repository, in the installed Python environment:
+
+```sh
+python -m patchtrial candidate review --repo "$SAMPLE_REPO" --base "$BASE_SHA" --candidate "$FIX_SHA" --case nova
+# Read the emitted diff and expected outcome; copy review_sha256 only after reviewing them.
+python -m patchtrial candidate verify --repo "$SAMPLE_REPO" --base "$BASE_SHA" --candidate "$FIX_SHA" \
+  --case nova --reviewed-sha256 "$REVIEW_SHA256" --draft-pr ./candidate-pr.md
+```
+
+Use full lowercase commit IDs, not moving branch names. The runner reads the exact committed source blobs; it does not switch the working tree or execute uncommitted edits. A digest for a different case or commit won't run. The original build must reproduce the bug, and the candidate must save exactly one active workspace for the right customer on both attempts without breaking the healthy control. `REJECTED` and `HOLD` exit `2` and create no draft. A verified draft is a new local Markdown file; the command does not overwrite it, push a branch, open a PR, or authorize a merge.
+
+### Compare captured benchmark evidence offline
+
+```sh
+python -m patchtrial.benchmark_verdict ./comparison.json
+```
+
+This checks a `patchtrial-functional-comparison/v1` packet from a trusted local capture workflow. It performs no replay, Git operation, model call, or network request. It compares the supplied commit and seed IDs and checks the observations against the supplied control, baseline, and fixed expectations. `VERIFIED` means those fields match. The command cannot establish which code ran, whether the producer is authentic, or whether the expectations were independent. The verdict is not permission to run code or a stand-alone merge gate.
+
+The packet has `schema`, `case_id`, `baseline_commit`, `reference_commit`, `seed_sha256`, `expectations` (`control`, `baseline`, `fixed`), and `builds` (`baseline` and `reference`, each with exactly `commit`, `seed_sha256`, `control`, and `outcome`). Expectations are nonempty JSON objects. The baseline and fixed expectations describe the same check fields with different values. Comparisons require exact fields and values. In particular, `1` (integer) and `1.0` (decimal) are different, so use consistent numeric forms in expectations and observations. Duplicate keys, nonfinite numbers, and decimal literals that lose value when round-tripped are rejected. Input is limited to a 256 KiB file with at most 64 levels of nesting. Exit codes: `0` for `VERIFIED`, `2` for `HOLD` or `REJECTED`, `1` for invalid input. The digest covers canonical JSON for the supplied packet; it is not a signature.
+
+### Replay curated historical bugs through the same Synapse tool
+
+The opt-in [benchmark CLI](benchmarks/README.md) runs pinned Linkding bookmark-import, Datasette numeric-filter and FreshRSS unread-count comparisons through a shared local capture bridge. FreshRSS uses a separate PHP-based command; the two-case Python suite keeps its existing prerequisites. Each app supplies fixed operations and its own independent outcome check. This is not a console feature or a runner for untrusted repositories.
+
+## How it works
+
+1. Choose a **synthetic** alert and review the exact business expectation. The browser holds an approval bound to the expectation digest; the CLI automatically uses its bundled fixture for a reproducible demo.
+2. Generate a seed SQLite file, copy it for each build, and launch the fixed app shell with one of three labeled **prewritten** implementations. The sandbox processes do not inherit the operator's environment and have no integrations. They are local process isolates, **not** a security boundary for untrusted code.
+3. The MCP client invokes the same Synapse-generated `activate` tool in each session. `ENDPOINT_BASE_URL` points at that session's loopback observer; it records actual upstream HTTP status. The sample route and tool surface stay the same. Both replays and an independent healthy control must be accounted for.
+4. A separate read-only SQLite checker tests row count, status, and ownership after each request. A tool error, failed healthy control, or unreproduced baseline is not a verified fix. The report includes seed, build, and approval digests; validations apply only to this case.
+5. The second generated tool, `get_recovery_job`, inspects three previous jobs on the corrected fixture. The results are **leave alone**, **candidate for retry**, or **needs review**. There is no retry button or external recovery write.
+
+## Synapse setup
+
+The CLI scanned the sample application's HTTP routes in Auto mode. We chose `POST /activations/{activation_id}` to replay the actual operation and `GET /recovery-jobs/{job_id}` to read consequences. The process-only `/health` route is not an agent tool. We do not use Synapse as a log collector or verdict calculator.
+
+Regenerate with Node.js 20+ and npm (use the isolated test environment if available):
+
+```sh
+uv run --no-project --python 3.14 --with-requirements requirements.txt python -m patchtrial.generate
+```
+
+The command pins Synapse CLI `0.1.9`, selects only those two routes, and uses plain local Auto (without Smart Names or an LLM call). The generated Python is included for the reproducible demo. See [FINDINGS.md](FINDINGS.md) for the separate discovery probe and its limitations.
+
+## Built vs. planned
+
+- **Built:** Next.js operator console with manual demo alert intake, deterministic guided replay, standalone CLI with trusted sample commit verification and local draft evidence, real Synapse MCP, independent persisted-state checker, and read-only historical job triage.
+- **Experimental local planner:** with a separately started loopback model server supporting schema-constrained `/v1/chat/completions`, run `python -m patchtrial serve --model-port 18091 --model qwen2.5-0.5b-instruct` in the same Python environment. Default runs are guided. The optional model cannot approve or decide the verdict. It is not called for the known healthy fixture, and a malformed or mismatched proposal cannot be approved. One Nova model-assisted trial passed; a later completion probe observed invented references for Archive and Quarry. Treat this as experimental, not a general diagnosis capability or a reliable live-demo default.
+- **Not shipped:** autonomous diagnosis, real Grafana, live candidate generation, voice, real GitHub PRs, deployment, or production recovery.
+- **Compatibility:** only this Python/SQLite sample is validated. A new adapter needs a supported API, reproducible safe inputs, a disposable clone with external effects disabled, and an authoritative state assertion. Load, race, UI, and security incidents may need a different verification strategy.
+
+Do not represent a guided run as an LLM run. A model proposal is separate from approval, actual MCP operations, and the persisted-state verdict.
