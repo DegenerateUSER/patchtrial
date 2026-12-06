@@ -2,6 +2,7 @@
 
 ## Vibe-a-thon judging
 
+- [Open the judge walkthrough (no sign-in)](https://degenerateuser.github.io/patchtrial/judge/)
 - [Pitch deck (PDF)](docs/judging/patchtrial-pitch.pdf)
 - [70-second recorded demo (MP4)](https://raw.githubusercontent.com/DegenerateUSER/patchtrial/main/docs/judging/patchtrial-demo.mp4)
 - [Source snapshot at submission](https://github.com/DegenerateUSER/patchtrial/tree/120b28664de489bb5f03a0890db5392bff7383f6)
