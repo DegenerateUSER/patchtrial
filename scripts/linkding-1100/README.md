@@ -2,6 +2,16 @@
 
 This is a fixed functional test of Linkding's authenticated `GET /api/bundles/`, using only a synthetic user and SQLite fixtures. It does not run the PatchTrial console, team worker, or any existing Linkding service. There is no caller-supplied URL, credential, or write operation.
 
+## Run all three controls from a clean clone
+
+On Linux ARM64 with CPython 3.13.5, Git, curl, GNU tar, xz, util-linux `unshare`, iproute2, and cgroup v2, run this once from the clone that contains the launcher. Use an unprivileged account with user namespaces enabled, HTTPS access for setup, and 1 GiB of available scratch space. Choose a new output path outside the clone.
+
+```sh
+python3 -I -B scripts/linkding-1100/clean_replay.py --accept-fixed-read-only --evidence "$PWD/../linkding-1100-evidence"
+```
+
+The consent flag approves the three fixed synthetic, read-only local controls. The launcher fetches the exact public commits and checksum-pinned dependencies, prints each reviewed proposal digest before replay, and uses a fresh loopback-only network namespace for each phase. It verifies all three receipts offline and writes `SHA256SUMS` and `summary.json` alongside the receipts. An overall exit of zero means the fix verified and both expected HOLD controls verified. For a guest with a small system disk, use `--scratch-parent` to select an existing filesystem with enough room.
+
 ## Recorded result
 
 | Check | Observation |
