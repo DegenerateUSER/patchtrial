@@ -198,6 +198,10 @@ To exercise the stale control, create a dedicated mode-`0700` directory and a mo
 
 The same bootstrap stages the `datasette-1980` and `kanboard-5376` inputs for their existing local CLI workflows. The held-out case is not enrolled in the team inbox. This quickstart uses the existing macOS Seatbelt isolation for reviewed code and is not a sandbox for arbitrary PRs or a reconstruction of the private Linux rootless-Podman image. The [authenticated team console](TEAM-CONSOLE.md) is separate; its Linux image, vendor, and isolation checks are unchanged.
 
+### Standalone Linux ARM64 trial: Linkding #1100
+
+The [Linkding #1100 replay notes](scripts/linkding-1100/README.md) cover a synthetic, authenticated, read-only bundle listing. The parent returned `404`; the landed build returned the SQLite-verified ordered list through one generated Synapse MCP call. The same-tree and stale-catalog controls held. This adapter runs separately from the operator console and team worker.
+
 ## Built vs. planned
 
 - **Built:** Next.js operator console with manual demo alert intake, deterministic guided replay, standalone CLI with trusted sample commit verification and local draft evidence, real Synapse MCP, independent persisted-state checker, and read-only historical job triage.

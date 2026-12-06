@@ -1,0 +1,5 @@
+[
+  {"name":"Later reading","search":"reference","any_tags":"docs reference","all_tags":"","excluded_tags":"draft","order":30},
+  {"name":"First reading","search":"guide","any_tags":"","all_tags":"published","excluded_tags":"","order":10},
+  {"name":"Middle reading","search":"examples","any_tags":"example","all_tags":"public","excluded_tags":"obsolete","order":20}
+]
