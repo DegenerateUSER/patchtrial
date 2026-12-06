@@ -1,0 +1,139 @@
+{
+  "case": "datasette-512",
+  "control": "stale",
+  "origin_receipt_sha256": "ec7a8588b207df15c895ba62c6b18e95bc7661287932eee5616ee85b91bbf53d",
+  "result": {
+    "checks": {
+      "approved_catalog_matches": false,
+      "generated_tool_called": false
+    },
+    "evidence": {
+      "call": null,
+      "captures": [],
+      "dispatch_count": 0,
+      "live_catalog": {
+        "case_id": "datasette-512",
+        "catalog": {
+          "tools": [
+            {
+              "description": "Capture the pinned Datasette attribution footer and its control responses. Uses the pinned attribution fixture.",
+              "inputSchema": {
+                "properties": {
+                  "probe": {
+                    "default": null,
+                    "title": "Probe"
+                  }
+                },
+                "title": "capture_about_footerArguments",
+                "type": "object"
+              },
+              "name": "capture_about_footer"
+            }
+          ]
+        },
+        "catalog_sha256": "1f0a6fc45ac81c155ba068b87ea6a9c2f73d8e884b0ce264536376fbd8e1c8cd",
+        "contract_sha256": "101102a5deeabc317c3efd70b828819d2107a81e646bb028554e5c852ed38152",
+        "generated_sha256": "90a3e54e6ef2f0a8416503b5810b49240018ff84e3331bc77f579c0a78f5f925",
+        "synapse_cli_version": "0.1.9"
+      }
+    },
+    "reason": "STALE_SYNAPSE_CATALOG",
+    "status": "HOLD"
+  },
+  "review": {
+    "assertions": {
+      "baseline": {
+        "about_link": false,
+        "about_text": false,
+        "http_status": 200,
+        "license_link": false,
+        "license_text": false,
+        "source_text": false
+      },
+      "control": {
+        "empty": {
+          "about_link": false,
+          "about_text": false,
+          "http_status": 200,
+          "license_link": false,
+          "license_text": false,
+          "source_text": false
+        },
+        "license_only": {
+          "about_link": false,
+          "about_text": false,
+          "http_status": 200,
+          "license_link": true,
+          "license_text": true,
+          "source_text": false
+        },
+        "source_and_about": {
+          "about_link": true,
+          "about_text": true,
+          "http_status": 200,
+          "license_link": false,
+          "license_text": false,
+          "source_text": true
+        }
+      },
+      "fixed": {
+        "about_link": true,
+        "about_text": true,
+        "http_status": 200,
+        "license_link": false,
+        "license_text": false,
+        "source_text": false
+      }
+    },
+    "baseline_archive_sha256": "3cecf92a5509824160eface202e043ec14abd3e0c29ec78e25c787c04d8e081b",
+    "baseline_commit": "7deb302aea0f91442fc3a7bddd485a97d79332cf",
+    "candidate": "fix",
+    "candidate_archive_sha256": "93114ce6c8ef880e9ffa00b4540119d43dae6ad2a8340868c2417ce8c84020ae",
+    "case_id": "datasette-512",
+    "discovery": {
+      "case_id": "datasette-512",
+      "catalog": {
+        "tools": [
+          {
+            "description": "Capture the pinned Datasette attribution footer and its control responses.",
+            "inputSchema": {
+              "properties": {
+                "probe": {
+                  "default": null,
+                  "title": "Probe"
+                }
+              },
+              "title": "capture_about_footerArguments",
+              "type": "object"
+            },
+            "name": "capture_about_footer"
+          }
+        ]
+      },
+      "catalog_sha256": "d93dab01454e7dc83e8e83ed726addea571d5fb521b30b995c6c2a7543f2b111",
+      "contract_sha256": "8931ba7d338f8d60ce1df6e2b841a673e7e19b6eb71c2579c7f6cf632c230b82",
+      "generated_sha256": "4289769822101288071c9967ae49b4cb4b45d2980e6693ffafd0c982d384bd1e",
+      "synapse_cli_version": "0.1.9"
+    },
+    "execution_scope": {
+      "operation": "Inspect attribution in the main Datasette page content.",
+      "steps": [
+        "base",
+        "fix"
+      ],
+      "tool": "capture_about_footer"
+    },
+    "fixture_sha256": "5e4a2dcd063448bad93c3b591093996d2e0e88818ec2bae3660254e5a48ba06d",
+    "reference_commit": "cf113a59850862125b86ce1a58c117aa21341e07",
+    "worker": {
+      "image_id": "sha256:9248f36f538896fdeb2f2ef68595b9a98439737e6d6f526f902ea1c8fe582d49",
+      "kind": "linux-arm64-rootless-podman",
+      "schema": "patchtrial-pr-datasette-512/v1",
+      "synapse_cli_sha256": "014b8c37745748d42ee1c69d9d5bf51edfe702f26b81e5e0a9942570fe00c9ba",
+      "vendor_bundle_sha256": "02673ade6e53995be2e5259e68aca06ee5aa367e51135da9116288a73645c6ab",
+      "vendor_tree_sha256": "3cffdb2ef6d50b9724d9f6ec6a5b4146f92781062cc5961e3da3f89543ca66c8"
+    }
+  },
+  "schema": "patchtrial-public-qa-receipt/v1",
+  "upstream_issue": "https://github.com/simonw/datasette/issues/512"
+}

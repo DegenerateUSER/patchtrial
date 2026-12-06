@@ -1,0 +1,370 @@
+{
+  "case": "datasette-512",
+  "control": "noop",
+  "origin_receipt_sha256": "9aaa84774dfc33ca850bf52d801138c34a5778809da6612a04b5eec99b88bb5f",
+  "result": {
+    "checks": {
+      "approved_catalog_matches": true,
+      "baseline_control_matches": true,
+      "baseline_reproduces": true,
+      "generated_tool_called": true,
+      "provenance_matches": true,
+      "reference_control_matches": true,
+      "reference_matches": false
+    },
+    "comparison": {
+      "baseline_commit": "7deb302aea0f91442fc3a7bddd485a97d79332cf",
+      "builds": {
+        "baseline": {
+          "commit": "7deb302aea0f91442fc3a7bddd485a97d79332cf",
+          "control": {
+            "empty": {
+              "about_link": false,
+              "about_text": false,
+              "http_status": 200,
+              "license_link": false,
+              "license_text": false,
+              "source_text": false
+            },
+            "license_only": {
+              "about_link": false,
+              "about_text": false,
+              "http_status": 200,
+              "license_link": true,
+              "license_text": true,
+              "source_text": false
+            },
+            "source_and_about": {
+              "about_link": true,
+              "about_text": true,
+              "http_status": 200,
+              "license_link": false,
+              "license_text": false,
+              "source_text": true
+            }
+          },
+          "outcome": {
+            "about_link": false,
+            "about_text": false,
+            "http_status": 200,
+            "license_link": false,
+            "license_text": false,
+            "source_text": false
+          }
+        },
+        "reference": {
+          "commit": "7deb302aea0f91442fc3a7bddd485a97d79332cf",
+          "control": {
+            "empty": {
+              "about_link": false,
+              "about_text": false,
+              "http_status": 200,
+              "license_link": false,
+              "license_text": false,
+              "source_text": false
+            },
+            "license_only": {
+              "about_link": false,
+              "about_text": false,
+              "http_status": 200,
+              "license_link": true,
+              "license_text": true,
+              "source_text": false
+            },
+            "source_and_about": {
+              "about_link": true,
+              "about_text": true,
+              "http_status": 200,
+              "license_link": false,
+              "license_text": false,
+              "source_text": true
+            }
+          },
+          "outcome": {
+            "about_link": false,
+            "about_text": false,
+            "http_status": 200,
+            "license_link": false,
+            "license_text": false,
+            "source_text": false
+          }
+        }
+      },
+      "case_id": "datasette-512",
+      "expectations": {
+        "baseline": {
+          "about_link": false,
+          "about_text": false,
+          "http_status": 200,
+          "license_link": false,
+          "license_text": false,
+          "source_text": false
+        },
+        "control": {
+          "empty": {
+            "about_link": false,
+            "about_text": false,
+            "http_status": 200,
+            "license_link": false,
+            "license_text": false,
+            "source_text": false
+          },
+          "license_only": {
+            "about_link": false,
+            "about_text": false,
+            "http_status": 200,
+            "license_link": true,
+            "license_text": true,
+            "source_text": false
+          },
+          "source_and_about": {
+            "about_link": true,
+            "about_text": true,
+            "http_status": 200,
+            "license_link": false,
+            "license_text": false,
+            "source_text": true
+          }
+        },
+        "fixed": {
+          "about_link": true,
+          "about_text": true,
+          "http_status": 200,
+          "license_link": false,
+          "license_text": false,
+          "source_text": false
+        }
+      },
+      "reference_commit": "7deb302aea0f91442fc3a7bddd485a97d79332cf",
+      "schema": "patchtrial-datasette-footer-comparison/v1"
+    },
+    "evidence": {
+      "call": {
+        "app": {
+          "body": {
+            "app_dispatch_count": 2,
+            "observations_sha256": "2e4a74723955d53cb6cc9e4172b35a41e73406cbd1b081bb99437fda278a32a8"
+          },
+          "method": "GET",
+          "path": "/",
+          "status": 200
+        },
+        "arguments": {
+          "probe": "about-footer"
+        },
+        "bridge_http": 200,
+        "catalog_sha256": "d93dab01454e7dc83e8e83ed726addea571d5fb521b30b995c6c2a7543f2b111",
+        "duration_ms": 2145,
+        "tool": "capture_about_footer"
+      },
+      "captures": [
+        {
+          "archive_sha256": "3cecf92a5509824160eface202e043ec14abd3e0c29ec78e25c787c04d8e081b",
+          "commit": "7deb302aea0f91442fc3a7bddd485a97d79332cf",
+          "fixture_sha256": "5e4a2dcd063448bad93c3b591093996d2e0e88818ec2bae3660254e5a48ba06d",
+          "process_id": 19410,
+          "responses": {
+            "about_only": {
+              "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <title>Datasette: _memory</title>\n    <link rel=\"stylesheet\" href=\"/-/static/app.css?_hash=c26b103ecce6\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\">\n\n<script>window.datasetteVersion = '1.0a41';</script>\n<script src=\"/-/static/modal.js?_hash=86b105903103\" defer></script>\n<script src=\"/-/static/menus.js?_hash=40d3664c279b\" defer></script>\n<script src=\"/-/static/datasette-manager.js?_hash=47fe291076c6\" defer></script>\n<link rel=\"alternate\" type=\"application/json+datasette\" href=\"http://localhost/.json\">\n\n</head>\n<body class=\"index\">\n<div class=\"not-footer\">\n<header class=\"hd app-header\"><nav>\n  \n  \n    <p class=\"crumbs\">\n      \n        <a href=\"/\">home</a>\n        \n      \n    </p>\n  \n\n        \n    <details class=\"nav-menu\" data-datasette-menu>\n        <summary aria-haspopup=\"menu\" aria-expanded=\"false\" aria-controls=\"app-menu-panel\"><svg aria-labelledby=\"nav-menu-svg-title\" role=\"img\"\n            fill=\"currentColor\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\"\n            viewBox=\"0 0 16 16\" width=\"16\" height=\"16\">\n                <title id=\"nav-menu-svg-title\">Menu</title>\n                <path fill-rule=\"evenodd\" d=\"M1 2.75A.75.75 0 011.75 2h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 2.75zm0 5A.75.75 0 011.75 7h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 7.75zM1.75 12a.75.75 0 100 1.5h12.5a.75.75 0 100-1.5H1.75z\"></path>\n        </svg></summary>\n        <div class=\"nav-menu-inner datasette-menu\" id=\"app-menu-panel\" role=\"menu\" aria-label=\"App menu\">\n            \n            <ul role=\"none\">\n                <li role=\"none\"><button type=\"button\" class=\"button-as-link\" role=\"menuitem\" data-navigation-search-open aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-keyshortcuts=\"/\">Jump to... <kbd class=\"keyboard-shortcut\" aria-hidden=\"true\" title=\"Keyboard shortcut: press / to open Jump to\">/</kbd></button></li>\n                \n            </ul>\n            \n        </div>\n    </details>\n    \n</nav></header>\n\n\n\n    \n\n\n\n<section class=\"content\">\n\n<h1>Datasette</h1>\n\n\n\n\n\n\n\n\n\n\n    <h2 style=\"padding-left: 10px; border-left: 10px solid #a6c7b9\"><a href=\"/_memory\">_memory</a></h2>\n    <p>\n        0 tables\n    </p>\n    <p></p>\n\n\n\n</section>\n</div>\n<footer class=\"ft\">Powered by <a href=\"https://datasette.io/\" title=\"Datasette v1.0a41\">Datasette</a>\n\n\n    \n    \n    &middot;\n        About: \n            <a href=\"https://example.com/patchtrial-about\">\n        PatchTrial fixture attribution</a>\n    \n</footer>\n\n\n\n<!-- Templates considered: *index.html -->\n<script src=\"/-/static/navigation-search.js?_hash=bf7038fc2ace\" defer></script>\n<navigation-search url=\"/-/jump\"></navigation-search>\n</body>\n</html>",
+              "content_type": "text/html; charset=utf-8",
+              "path": "/",
+              "status": 200
+            },
+            "empty": {
+              "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <title>Datasette: _memory</title>\n    <link rel=\"stylesheet\" href=\"/-/static/app.css?_hash=c26b103ecce6\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\">\n\n<script>window.datasetteVersion = '1.0a41';</script>\n<script src=\"/-/static/modal.js?_hash=86b105903103\" defer></script>\n<script src=\"/-/static/menus.js?_hash=40d3664c279b\" defer></script>\n<script src=\"/-/static/datasette-manager.js?_hash=47fe291076c6\" defer></script>\n<link rel=\"alternate\" type=\"application/json+datasette\" href=\"http://localhost/.json\">\n\n</head>\n<body class=\"index\">\n<div class=\"not-footer\">\n<header class=\"hd app-header\"><nav>\n  \n  \n    <p class=\"crumbs\">\n      \n        <a href=\"/\">home</a>\n        \n      \n    </p>\n  \n\n        \n    <details class=\"nav-menu\" data-datasette-menu>\n        <summary aria-haspopup=\"menu\" aria-expanded=\"false\" aria-controls=\"app-menu-panel\"><svg aria-labelledby=\"nav-menu-svg-title\" role=\"img\"\n            fill=\"currentColor\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\"\n            viewBox=\"0 0 16 16\" width=\"16\" height=\"16\">\n                <title id=\"nav-menu-svg-title\">Menu</title>\n                <path fill-rule=\"evenodd\" d=\"M1 2.75A.75.75 0 011.75 2h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 2.75zm0 5A.75.75 0 011.75 7h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 7.75zM1.75 12a.75.75 0 100 1.5h12.5a.75.75 0 100-1.5H1.75z\"></path>\n        </svg></summary>\n        <div class=\"nav-menu-inner datasette-menu\" id=\"app-menu-panel\" role=\"menu\" aria-label=\"App menu\">\n            \n            <ul role=\"none\">\n                <li role=\"none\"><button type=\"button\" class=\"button-as-link\" role=\"menuitem\" data-navigation-search-open aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-keyshortcuts=\"/\">Jump to... <kbd class=\"keyboard-shortcut\" aria-hidden=\"true\" title=\"Keyboard shortcut: press / to open Jump to\">/</kbd></button></li>\n                \n            </ul>\n            \n        </div>\n    </details>\n    \n</nav></header>\n\n\n\n    \n\n\n\n<section class=\"content\">\n\n<h1>Datasette</h1>\n\n\n\n\n\n\n\n\n\n\n    <h2 style=\"padding-left: 10px; border-left: 10px solid #a6c7b9\"><a href=\"/_memory\">_memory</a></h2>\n    <p>\n        0 tables\n    </p>\n    <p></p>\n\n\n\n</section>\n</div>\n<footer class=\"ft\">Powered by <a href=\"https://datasette.io/\" title=\"Datasette v1.0a41\">Datasette</a>\n\n</footer>\n\n\n\n<!-- Templates considered: *index.html -->\n<script src=\"/-/static/navigation-search.js?_hash=bf7038fc2ace\" defer></script>\n<navigation-search url=\"/-/jump\"></navigation-search>\n</body>\n</html>",
+              "content_type": "text/html; charset=utf-8",
+              "path": "/",
+              "status": 200
+            },
+            "license_only": {
+              "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <title>Datasette: _memory</title>\n    <link rel=\"stylesheet\" href=\"/-/static/app.css?_hash=c26b103ecce6\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\">\n\n<script>window.datasetteVersion = '1.0a41';</script>\n<script src=\"/-/static/modal.js?_hash=86b105903103\" defer></script>\n<script src=\"/-/static/menus.js?_hash=40d3664c279b\" defer></script>\n<script src=\"/-/static/datasette-manager.js?_hash=47fe291076c6\" defer></script>\n<link rel=\"alternate\" type=\"application/json+datasette\" href=\"http://localhost/.json\">\n\n</head>\n<body class=\"index\">\n<div class=\"not-footer\">\n<header class=\"hd app-header\"><nav>\n  \n  \n    <p class=\"crumbs\">\n      \n        <a href=\"/\">home</a>\n        \n      \n    </p>\n  \n\n        \n    <details class=\"nav-menu\" data-datasette-menu>\n        <summary aria-haspopup=\"menu\" aria-expanded=\"false\" aria-controls=\"app-menu-panel\"><svg aria-labelledby=\"nav-menu-svg-title\" role=\"img\"\n            fill=\"currentColor\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\"\n            viewBox=\"0 0 16 16\" width=\"16\" height=\"16\">\n                <title id=\"nav-menu-svg-title\">Menu</title>\n                <path fill-rule=\"evenodd\" d=\"M1 2.75A.75.75 0 011.75 2h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 2.75zm0 5A.75.75 0 011.75 7h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 7.75zM1.75 12a.75.75 0 100 1.5h12.5a.75.75 0 100-1.5H1.75z\"></path>\n        </svg></summary>\n        <div class=\"nav-menu-inner datasette-menu\" id=\"app-menu-panel\" role=\"menu\" aria-label=\"App menu\">\n            \n            <ul role=\"none\">\n                <li role=\"none\"><button type=\"button\" class=\"button-as-link\" role=\"menuitem\" data-navigation-search-open aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-keyshortcuts=\"/\">Jump to... <kbd class=\"keyboard-shortcut\" aria-hidden=\"true\" title=\"Keyboard shortcut: press / to open Jump to\">/</kbd></button></li>\n                \n            </ul>\n            \n        </div>\n    </details>\n    \n</nav></header>\n\n\n\n    \n\n\n\n<section class=\"content\">\n\n<h1>Datasette</h1>\n\n\n\n\n\n\n\n\n    <p>\n    Data license:\n        \n            <a href=\"https://example.com/patchtrial-license\">PatchTrial fixture license</a>\n        \n    \n    \n    \n    </p>\n\n\n\n    <h2 style=\"padding-left: 10px; border-left: 10px solid #a6c7b9\"><a href=\"/_memory\">_memory</a></h2>\n    <p>\n        0 tables\n    </p>\n    <p></p>\n\n\n\n</section>\n</div>\n<footer class=\"ft\">Powered by <a href=\"https://datasette.io/\" title=\"Datasette v1.0a41\">Datasette</a>\n\n\n    &middot; Data license:\n        \n            <a href=\"https://example.com/patchtrial-license\">PatchTrial fixture license</a>\n        \n    \n    \n    \n</footer>\n\n\n\n<!-- Templates considered: *index.html -->\n<script src=\"/-/static/navigation-search.js?_hash=bf7038fc2ace\" defer></script>\n<navigation-search url=\"/-/jump\"></navigation-search>\n</body>\n</html>",
+              "content_type": "text/html; charset=utf-8",
+              "path": "/",
+              "status": 200
+            },
+            "source_and_about": {
+              "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <title>Datasette: _memory</title>\n    <link rel=\"stylesheet\" href=\"/-/static/app.css?_hash=c26b103ecce6\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\">\n\n<script>window.datasetteVersion = '1.0a41';</script>\n<script src=\"/-/static/modal.js?_hash=86b105903103\" defer></script>\n<script src=\"/-/static/menus.js?_hash=40d3664c279b\" defer></script>\n<script src=\"/-/static/datasette-manager.js?_hash=47fe291076c6\" defer></script>\n<link rel=\"alternate\" type=\"application/json+datasette\" href=\"http://localhost/.json\">\n\n</head>\n<body class=\"index\">\n<div class=\"not-footer\">\n<header class=\"hd app-header\"><nav>\n  \n  \n    <p class=\"crumbs\">\n      \n        <a href=\"/\">home</a>\n        \n      \n    </p>\n  \n\n        \n    <details class=\"nav-menu\" data-datasette-menu>\n        <summary aria-haspopup=\"menu\" aria-expanded=\"false\" aria-controls=\"app-menu-panel\"><svg aria-labelledby=\"nav-menu-svg-title\" role=\"img\"\n            fill=\"currentColor\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\"\n            viewBox=\"0 0 16 16\" width=\"16\" height=\"16\">\n                <title id=\"nav-menu-svg-title\">Menu</title>\n                <path fill-rule=\"evenodd\" d=\"M1 2.75A.75.75 0 011.75 2h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 2.75zm0 5A.75.75 0 011.75 7h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 7.75zM1.75 12a.75.75 0 100 1.5h12.5a.75.75 0 100-1.5H1.75z\"></path>\n        </svg></summary>\n        <div class=\"nav-menu-inner datasette-menu\" id=\"app-menu-panel\" role=\"menu\" aria-label=\"App menu\">\n            \n            <ul role=\"none\">\n                <li role=\"none\"><button type=\"button\" class=\"button-as-link\" role=\"menuitem\" data-navigation-search-open aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-keyshortcuts=\"/\">Jump to... <kbd class=\"keyboard-shortcut\" aria-hidden=\"true\" title=\"Keyboard shortcut: press / to open Jump to\">/</kbd></button></li>\n                \n            </ul>\n            \n        </div>\n    </details>\n    \n</nav></header>\n\n\n\n    \n\n\n\n<section class=\"content\">\n\n<h1>Datasette</h1>\n\n\n\n\n\n\n\n\n    <p>\n    \n    \n        Data source: PatchTrial fixture source\n    \n    &middot;\n        About: \n            <a href=\"https://example.com/patchtrial-about\">\n        PatchTrial fixture attribution</a>\n    \n    </p>\n\n\n\n    <h2 style=\"padding-left: 10px; border-left: 10px solid #a6c7b9\"><a href=\"/_memory\">_memory</a></h2>\n    <p>\n        0 tables\n    </p>\n    <p></p>\n\n\n\n</section>\n</div>\n<footer class=\"ft\">Powered by <a href=\"https://datasette.io/\" title=\"Datasette v1.0a41\">Datasette</a>\n\n\n    \n    &middot;\n        Data source: PatchTrial fixture source\n    \n    &middot;\n        About: \n            <a href=\"https://example.com/patchtrial-about\">\n        PatchTrial fixture attribution</a>\n    \n</footer>\n\n\n\n<!-- Templates considered: *index.html -->\n<script src=\"/-/static/navigation-search.js?_hash=bf7038fc2ace\" defer></script>\n<navigation-search url=\"/-/jump\"></navigation-search>\n</body>\n</html>",
+              "content_type": "text/html; charset=utf-8",
+              "path": "/",
+              "status": 200
+            }
+          },
+          "role": "base",
+          "run_id": "0991602e05034e83b49f1f75aa15a101",
+          "runtime": {
+            "machine": "aarch64",
+            "python": "3.14.10",
+            "sqlite": "3.40.1",
+            "system": "Linux"
+          },
+          "source_tree_sha256": "e3eb9818fb815e3689d6e6126ca420bb48a52f399bb26041564d996d6a76f896"
+        },
+        {
+          "archive_sha256": "3cecf92a5509824160eface202e043ec14abd3e0c29ec78e25c787c04d8e081b",
+          "commit": "7deb302aea0f91442fc3a7bddd485a97d79332cf",
+          "fixture_sha256": "5e4a2dcd063448bad93c3b591093996d2e0e88818ec2bae3660254e5a48ba06d",
+          "process_id": 19482,
+          "responses": {
+            "about_only": {
+              "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <title>Datasette: _memory</title>\n    <link rel=\"stylesheet\" href=\"/-/static/app.css?_hash=c26b103ecce6\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\">\n\n<script>window.datasetteVersion = '1.0a41';</script>\n<script src=\"/-/static/modal.js?_hash=86b105903103\" defer></script>\n<script src=\"/-/static/menus.js?_hash=40d3664c279b\" defer></script>\n<script src=\"/-/static/datasette-manager.js?_hash=47fe291076c6\" defer></script>\n<link rel=\"alternate\" type=\"application/json+datasette\" href=\"http://localhost/.json\">\n\n</head>\n<body class=\"index\">\n<div class=\"not-footer\">\n<header class=\"hd app-header\"><nav>\n  \n  \n    <p class=\"crumbs\">\n      \n        <a href=\"/\">home</a>\n        \n      \n    </p>\n  \n\n        \n    <details class=\"nav-menu\" data-datasette-menu>\n        <summary aria-haspopup=\"menu\" aria-expanded=\"false\" aria-controls=\"app-menu-panel\"><svg aria-labelledby=\"nav-menu-svg-title\" role=\"img\"\n            fill=\"currentColor\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\"\n            viewBox=\"0 0 16 16\" width=\"16\" height=\"16\">\n                <title id=\"nav-menu-svg-title\">Menu</title>\n                <path fill-rule=\"evenodd\" d=\"M1 2.75A.75.75 0 011.75 2h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 2.75zm0 5A.75.75 0 011.75 7h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 7.75zM1.75 12a.75.75 0 100 1.5h12.5a.75.75 0 100-1.5H1.75z\"></path>\n        </svg></summary>\n        <div class=\"nav-menu-inner datasette-menu\" id=\"app-menu-panel\" role=\"menu\" aria-label=\"App menu\">\n            \n            <ul role=\"none\">\n                <li role=\"none\"><button type=\"button\" class=\"button-as-link\" role=\"menuitem\" data-navigation-search-open aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-keyshortcuts=\"/\">Jump to... <kbd class=\"keyboard-shortcut\" aria-hidden=\"true\" title=\"Keyboard shortcut: press / to open Jump to\">/</kbd></button></li>\n                \n            </ul>\n            \n        </div>\n    </details>\n    \n</nav></header>\n\n\n\n    \n\n\n\n<section class=\"content\">\n\n<h1>Datasette</h1>\n\n\n\n\n\n\n\n\n\n\n    <h2 style=\"padding-left: 10px; border-left: 10px solid #a6c7b9\"><a href=\"/_memory\">_memory</a></h2>\n    <p>\n        0 tables\n    </p>\n    <p></p>\n\n\n\n</section>\n</div>\n<footer class=\"ft\">Powered by <a href=\"https://datasette.io/\" title=\"Datasette v1.0a41\">Datasette</a>\n\n\n    \n    \n    &middot;\n        About: \n            <a href=\"https://example.com/patchtrial-about\">\n        PatchTrial fixture attribution</a>\n    \n</footer>\n\n\n\n<!-- Templates considered: *index.html -->\n<script src=\"/-/static/navigation-search.js?_hash=bf7038fc2ace\" defer></script>\n<navigation-search url=\"/-/jump\"></navigation-search>\n</body>\n</html>",
+              "content_type": "text/html; charset=utf-8",
+              "path": "/",
+              "status": 200
+            },
+            "empty": {
+              "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <title>Datasette: _memory</title>\n    <link rel=\"stylesheet\" href=\"/-/static/app.css?_hash=c26b103ecce6\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\">\n\n<script>window.datasetteVersion = '1.0a41';</script>\n<script src=\"/-/static/modal.js?_hash=86b105903103\" defer></script>\n<script src=\"/-/static/menus.js?_hash=40d3664c279b\" defer></script>\n<script src=\"/-/static/datasette-manager.js?_hash=47fe291076c6\" defer></script>\n<link rel=\"alternate\" type=\"application/json+datasette\" href=\"http://localhost/.json\">\n\n</head>\n<body class=\"index\">\n<div class=\"not-footer\">\n<header class=\"hd app-header\"><nav>\n  \n  \n    <p class=\"crumbs\">\n      \n        <a href=\"/\">home</a>\n        \n      \n    </p>\n  \n\n        \n    <details class=\"nav-menu\" data-datasette-menu>\n        <summary aria-haspopup=\"menu\" aria-expanded=\"false\" aria-controls=\"app-menu-panel\"><svg aria-labelledby=\"nav-menu-svg-title\" role=\"img\"\n            fill=\"currentColor\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\"\n            viewBox=\"0 0 16 16\" width=\"16\" height=\"16\">\n                <title id=\"nav-menu-svg-title\">Menu</title>\n                <path fill-rule=\"evenodd\" d=\"M1 2.75A.75.75 0 011.75 2h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 2.75zm0 5A.75.75 0 011.75 7h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 7.75zM1.75 12a.75.75 0 100 1.5h12.5a.75.75 0 100-1.5H1.75z\"></path>\n        </svg></summary>\n        <div class=\"nav-menu-inner datasette-menu\" id=\"app-menu-panel\" role=\"menu\" aria-label=\"App menu\">\n            \n            <ul role=\"none\">\n                <li role=\"none\"><button type=\"button\" class=\"button-as-link\" role=\"menuitem\" data-navigation-search-open aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-keyshortcuts=\"/\">Jump to... <kbd class=\"keyboard-shortcut\" aria-hidden=\"true\" title=\"Keyboard shortcut: press / to open Jump to\">/</kbd></button></li>\n                \n            </ul>\n            \n        </div>\n    </details>\n    \n</nav></header>\n\n\n\n    \n\n\n\n<section class=\"content\">\n\n<h1>Datasette</h1>\n\n\n\n\n\n\n\n\n\n\n    <h2 style=\"padding-left: 10px; border-left: 10px solid #a6c7b9\"><a href=\"/_memory\">_memory</a></h2>\n    <p>\n        0 tables\n    </p>\n    <p></p>\n\n\n\n</section>\n</div>\n<footer class=\"ft\">Powered by <a href=\"https://datasette.io/\" title=\"Datasette v1.0a41\">Datasette</a>\n\n</footer>\n\n\n\n<!-- Templates considered: *index.html -->\n<script src=\"/-/static/navigation-search.js?_hash=bf7038fc2ace\" defer></script>\n<navigation-search url=\"/-/jump\"></navigation-search>\n</body>\n</html>",
+              "content_type": "text/html; charset=utf-8",
+              "path": "/",
+              "status": 200
+            },
+            "license_only": {
+              "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <title>Datasette: _memory</title>\n    <link rel=\"stylesheet\" href=\"/-/static/app.css?_hash=c26b103ecce6\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\">\n\n<script>window.datasetteVersion = '1.0a41';</script>\n<script src=\"/-/static/modal.js?_hash=86b105903103\" defer></script>\n<script src=\"/-/static/menus.js?_hash=40d3664c279b\" defer></script>\n<script src=\"/-/static/datasette-manager.js?_hash=47fe291076c6\" defer></script>\n<link rel=\"alternate\" type=\"application/json+datasette\" href=\"http://localhost/.json\">\n\n</head>\n<body class=\"index\">\n<div class=\"not-footer\">\n<header class=\"hd app-header\"><nav>\n  \n  \n    <p class=\"crumbs\">\n      \n        <a href=\"/\">home</a>\n        \n      \n    </p>\n  \n\n        \n    <details class=\"nav-menu\" data-datasette-menu>\n        <summary aria-haspopup=\"menu\" aria-expanded=\"false\" aria-controls=\"app-menu-panel\"><svg aria-labelledby=\"nav-menu-svg-title\" role=\"img\"\n            fill=\"currentColor\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\"\n            viewBox=\"0 0 16 16\" width=\"16\" height=\"16\">\n                <title id=\"nav-menu-svg-title\">Menu</title>\n                <path fill-rule=\"evenodd\" d=\"M1 2.75A.75.75 0 011.75 2h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 2.75zm0 5A.75.75 0 011.75 7h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 7.75zM1.75 12a.75.75 0 100 1.5h12.5a.75.75 0 100-1.5H1.75z\"></path>\n        </svg></summary>\n        <div class=\"nav-menu-inner datasette-menu\" id=\"app-menu-panel\" role=\"menu\" aria-label=\"App menu\">\n            \n            <ul role=\"none\">\n                <li role=\"none\"><button type=\"button\" class=\"button-as-link\" role=\"menuitem\" data-navigation-search-open aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-keyshortcuts=\"/\">Jump to... <kbd class=\"keyboard-shortcut\" aria-hidden=\"true\" title=\"Keyboard shortcut: press / to open Jump to\">/</kbd></button></li>\n                \n            </ul>\n            \n        </div>\n    </details>\n    \n</nav></header>\n\n\n\n    \n\n\n\n<section class=\"content\">\n\n<h1>Datasette</h1>\n\n\n\n\n\n\n\n\n    <p>\n    Data license:\n        \n            <a href=\"https://example.com/patchtrial-license\">PatchTrial fixture license</a>\n        \n    \n    \n    \n    </p>\n\n\n\n    <h2 style=\"padding-left: 10px; border-left: 10px solid #a6c7b9\"><a href=\"/_memory\">_memory</a></h2>\n    <p>\n        0 tables\n    </p>\n    <p></p>\n\n\n\n</section>\n</div>\n<footer class=\"ft\">Powered by <a href=\"https://datasette.io/\" title=\"Datasette v1.0a41\">Datasette</a>\n\n\n    &middot; Data license:\n        \n            <a href=\"https://example.com/patchtrial-license\">PatchTrial fixture license</a>\n        \n    \n    \n    \n</footer>\n\n\n\n<!-- Templates considered: *index.html -->\n<script src=\"/-/static/navigation-search.js?_hash=bf7038fc2ace\" defer></script>\n<navigation-search url=\"/-/jump\"></navigation-search>\n</body>\n</html>",
+              "content_type": "text/html; charset=utf-8",
+              "path": "/",
+              "status": 200
+            },
+            "source_and_about": {
+              "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <title>Datasette: _memory</title>\n    <link rel=\"stylesheet\" href=\"/-/static/app.css?_hash=c26b103ecce6\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\">\n\n<script>window.datasetteVersion = '1.0a41';</script>\n<script src=\"/-/static/modal.js?_hash=86b105903103\" defer></script>\n<script src=\"/-/static/menus.js?_hash=40d3664c279b\" defer></script>\n<script src=\"/-/static/datasette-manager.js?_hash=47fe291076c6\" defer></script>\n<link rel=\"alternate\" type=\"application/json+datasette\" href=\"http://localhost/.json\">\n\n</head>\n<body class=\"index\">\n<div class=\"not-footer\">\n<header class=\"hd app-header\"><nav>\n  \n  \n    <p class=\"crumbs\">\n      \n        <a href=\"/\">home</a>\n        \n      \n    </p>\n  \n\n        \n    <details class=\"nav-menu\" data-datasette-menu>\n        <summary aria-haspopup=\"menu\" aria-expanded=\"false\" aria-controls=\"app-menu-panel\"><svg aria-labelledby=\"nav-menu-svg-title\" role=\"img\"\n            fill=\"currentColor\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\"\n            viewBox=\"0 0 16 16\" width=\"16\" height=\"16\">\n                <title id=\"nav-menu-svg-title\">Menu</title>\n                <path fill-rule=\"evenodd\" d=\"M1 2.75A.75.75 0 011.75 2h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 2.75zm0 5A.75.75 0 011.75 7h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 7.75zM1.75 12a.75.75 0 100 1.5h12.5a.75.75 0 100-1.5H1.75z\"></path>\n        </svg></summary>\n        <div class=\"nav-menu-inner datasette-menu\" id=\"app-menu-panel\" role=\"menu\" aria-label=\"App menu\">\n            \n            <ul role=\"none\">\n                <li role=\"none\"><button type=\"button\" class=\"button-as-link\" role=\"menuitem\" data-navigation-search-open aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-keyshortcuts=\"/\">Jump to... <kbd class=\"keyboard-shortcut\" aria-hidden=\"true\" title=\"Keyboard shortcut: press / to open Jump to\">/</kbd></button></li>\n                \n            </ul>\n            \n        </div>\n    </details>\n    \n</nav></header>\n\n\n\n    \n\n\n\n<section class=\"content\">\n\n<h1>Datasette</h1>\n\n\n\n\n\n\n\n\n    <p>\n    \n    \n        Data source: PatchTrial fixture source\n    \n    &middot;\n        About: \n            <a href=\"https://example.com/patchtrial-about\">\n        PatchTrial fixture attribution</a>\n    \n    </p>\n\n\n\n    <h2 style=\"padding-left: 10px; border-left: 10px solid #a6c7b9\"><a href=\"/_memory\">_memory</a></h2>\n    <p>\n        0 tables\n    </p>\n    <p></p>\n\n\n\n</section>\n</div>\n<footer class=\"ft\">Powered by <a href=\"https://datasette.io/\" title=\"Datasette v1.0a41\">Datasette</a>\n\n\n    \n    &middot;\n        Data source: PatchTrial fixture source\n    \n    &middot;\n        About: \n            <a href=\"https://example.com/patchtrial-about\">\n        PatchTrial fixture attribution</a>\n    \n</footer>\n\n\n\n<!-- Templates considered: *index.html -->\n<script src=\"/-/static/navigation-search.js?_hash=bf7038fc2ace\" defer></script>\n<navigation-search url=\"/-/jump\"></navigation-search>\n</body>\n</html>",
+              "content_type": "text/html; charset=utf-8",
+              "path": "/",
+              "status": 200
+            }
+          },
+          "role": "noop",
+          "run_id": "293de21dcba1451fa0cd6bee28715d50",
+          "runtime": {
+            "machine": "aarch64",
+            "python": "3.14.10",
+            "sqlite": "3.40.1",
+            "system": "Linux"
+          },
+          "source_tree_sha256": "e3eb9818fb815e3689d6e6126ca420bb48a52f399bb26041564d996d6a76f896"
+        }
+      ],
+      "dispatch_count": 2,
+      "live_catalog": {
+        "case_id": "datasette-512",
+        "catalog": {
+          "tools": [
+            {
+              "description": "Capture the pinned Datasette attribution footer and its control responses.",
+              "inputSchema": {
+                "properties": {
+                  "probe": {
+                    "default": null,
+                    "title": "Probe"
+                  }
+                },
+                "title": "capture_about_footerArguments",
+                "type": "object"
+              },
+              "name": "capture_about_footer"
+            }
+          ]
+        },
+        "catalog_sha256": "d93dab01454e7dc83e8e83ed726addea571d5fb521b30b995c6c2a7543f2b111",
+        "contract_sha256": "8931ba7d338f8d60ce1df6e2b841a673e7e19b6eb71c2579c7f6cf632c230b82",
+        "generated_sha256": "4289769822101288071c9967ae49b4cb4b45d2980e6693ffafd0c982d384bd1e",
+        "synapse_cli_version": "0.1.9"
+      }
+    },
+    "reason": "REFERENCE_OUTCOME_MISMATCH",
+    "status": "HOLD"
+  },
+  "review": {
+    "assertions": {
+      "baseline": {
+        "about_link": false,
+        "about_text": false,
+        "http_status": 200,
+        "license_link": false,
+        "license_text": false,
+        "source_text": false
+      },
+      "control": {
+        "empty": {
+          "about_link": false,
+          "about_text": false,
+          "http_status": 200,
+          "license_link": false,
+          "license_text": false,
+          "source_text": false
+        },
+        "license_only": {
+          "about_link": false,
+          "about_text": false,
+          "http_status": 200,
+          "license_link": true,
+          "license_text": true,
+          "source_text": false
+        },
+        "source_and_about": {
+          "about_link": true,
+          "about_text": true,
+          "http_status": 200,
+          "license_link": false,
+          "license_text": false,
+          "source_text": true
+        }
+      },
+      "fixed": {
+        "about_link": true,
+        "about_text": true,
+        "http_status": 200,
+        "license_link": false,
+        "license_text": false,
+        "source_text": false
+      }
+    },
+    "baseline_archive_sha256": "3cecf92a5509824160eface202e043ec14abd3e0c29ec78e25c787c04d8e081b",
+    "baseline_commit": "7deb302aea0f91442fc3a7bddd485a97d79332cf",
+    "candidate": "noop",
+    "candidate_archive_sha256": "3cecf92a5509824160eface202e043ec14abd3e0c29ec78e25c787c04d8e081b",
+    "case_id": "datasette-512",
+    "discovery": {
+      "case_id": "datasette-512",
+      "catalog": {
+        "tools": [
+          {
+            "description": "Capture the pinned Datasette attribution footer and its control responses.",
+            "inputSchema": {
+              "properties": {
+                "probe": {
+                  "default": null,
+                  "title": "Probe"
+                }
+              },
+              "title": "capture_about_footerArguments",
+              "type": "object"
+            },
+            "name": "capture_about_footer"
+          }
+        ]
+      },
+      "catalog_sha256": "d93dab01454e7dc83e8e83ed726addea571d5fb521b30b995c6c2a7543f2b111",
+      "contract_sha256": "8931ba7d338f8d60ce1df6e2b841a673e7e19b6eb71c2579c7f6cf632c230b82",
+      "generated_sha256": "4289769822101288071c9967ae49b4cb4b45d2980e6693ffafd0c982d384bd1e",
+      "synapse_cli_version": "0.1.9"
+    },
+    "execution_scope": {
+      "operation": "Inspect attribution in the main Datasette page content.",
+      "steps": [
+        "base",
+        "noop"
+      ],
+      "tool": "capture_about_footer"
+    },
+    "fixture_sha256": "5e4a2dcd063448bad93c3b591093996d2e0e88818ec2bae3660254e5a48ba06d",
+    "reference_commit": "7deb302aea0f91442fc3a7bddd485a97d79332cf",
+    "worker": {
+      "image_id": "sha256:9248f36f538896fdeb2f2ef68595b9a98439737e6d6f526f902ea1c8fe582d49",
+      "kind": "linux-arm64-rootless-podman",
+      "schema": "patchtrial-pr-datasette-512/v1",
+      "synapse_cli_sha256": "014b8c37745748d42ee1c69d9d5bf51edfe702f26b81e5e0a9942570fe00c9ba",
+      "vendor_bundle_sha256": "02673ade6e53995be2e5259e68aca06ee5aa367e51135da9116288a73645c6ab",
+      "vendor_tree_sha256": "3cffdb2ef6d50b9724d9f6ec6a5b4146f92781062cc5961e3da3f89543ca66c8"
+    }
+  },
+  "schema": "patchtrial-public-qa-receipt/v1",
+  "upstream_issue": "https://github.com/simonw/datasette/issues/512"
+}
