@@ -1,0 +1,497 @@
+{
+  "case": "datasette-1980",
+  "control": "noop",
+  "origin_receipt_sha256": "bcb57f46dcec651f01d25c7bdac85f9b30fd198f9147caa865956c402b18a00c",
+  "result": {
+    "checks": {
+      "approved_catalog_matches": true,
+      "baseline_control_matches": true,
+      "baseline_reproduces": true,
+      "generated_tool_called": true,
+      "provenance_matches": true,
+      "reference_control_matches": true,
+      "reference_matches": false
+    },
+    "comparison": {
+      "baseline_commit": "e4e6f9196245e03a2ba124f8ba0c6fa13f48ee2d",
+      "builds": {
+        "baseline": {
+          "commit": "e4e6f9196245e03a2ba124f8ba0c6fa13f48ee2d",
+          "control": {
+            "blocked_color": {
+              "body": {
+                "error": "Cannot sort table by color",
+                "errors": [
+                  "Cannot sort table by color"
+                ],
+                "ok": false,
+                "status": 400
+              },
+              "status": 400
+            },
+            "blocked_id": {
+              "body": {
+                "error": "Cannot sort table by id",
+                "errors": [
+                  "Cannot sort table by id"
+                ],
+                "ok": false,
+                "status": 400
+              },
+              "status": 400
+            },
+            "control_menu": {
+              "options": [
+                "",
+                "id",
+                "name"
+              ],
+              "status": 200
+            },
+            "name_sort": {
+              "ok": true,
+              "rows": [
+                {
+                  "color": "red",
+                  "id": 2,
+                  "name": "Aster"
+                },
+                {
+                  "color": "green",
+                  "id": 3,
+                  "name": "Mallow"
+                },
+                {
+                  "color": "blue",
+                  "id": 1,
+                  "name": "Zinnia"
+                }
+              ],
+              "status": 200
+            }
+          },
+          "outcome": {
+            "menu_options": [
+              "",
+              "id",
+              "name"
+            ],
+            "menu_status": 200
+          },
+          "seed_sha256": "40f741caa1a02ca02c6ed3c8de94054c22efec0c9c9838437e29316386c8c262"
+        },
+        "reference": {
+          "commit": "122cfdc7c7e07ba19deb59b547363b6b0e919b61",
+          "control": {
+            "blocked_color": {
+              "body": {
+                "error": "Cannot sort table by color",
+                "errors": [
+                  "Cannot sort table by color"
+                ],
+                "ok": false,
+                "status": 400
+              },
+              "status": 400
+            },
+            "blocked_id": {
+              "body": {
+                "error": "Cannot sort table by id",
+                "errors": [
+                  "Cannot sort table by id"
+                ],
+                "ok": false,
+                "status": 400
+              },
+              "status": 400
+            },
+            "control_menu": {
+              "options": [
+                "",
+                "id",
+                "name"
+              ],
+              "status": 200
+            },
+            "name_sort": {
+              "ok": true,
+              "rows": [
+                {
+                  "color": "red",
+                  "id": 2,
+                  "name": "Aster"
+                },
+                {
+                  "color": "green",
+                  "id": 3,
+                  "name": "Mallow"
+                },
+                {
+                  "color": "blue",
+                  "id": 1,
+                  "name": "Zinnia"
+                }
+              ],
+              "status": 200
+            }
+          },
+          "outcome": {
+            "menu_options": [
+              "",
+              "id",
+              "name"
+            ],
+            "menu_status": 200
+          },
+          "seed_sha256": "40f741caa1a02ca02c6ed3c8de94054c22efec0c9c9838437e29316386c8c262"
+        }
+      },
+      "case_id": "datasette-1980",
+      "expectations": {
+        "baseline": {
+          "menu_options": [
+            "",
+            "id",
+            "name"
+          ],
+          "menu_status": 200
+        },
+        "control": {
+          "blocked_color": {
+            "body": {
+              "error": "Cannot sort table by color",
+              "errors": [
+                "Cannot sort table by color"
+              ],
+              "ok": false,
+              "status": 400
+            },
+            "status": 400
+          },
+          "blocked_id": {
+            "body": {
+              "error": "Cannot sort table by id",
+              "errors": [
+                "Cannot sort table by id"
+              ],
+              "ok": false,
+              "status": 400
+            },
+            "status": 400
+          },
+          "control_menu": {
+            "options": [
+              "",
+              "id",
+              "name"
+            ],
+            "status": 200
+          },
+          "name_sort": {
+            "ok": true,
+            "rows": [
+              {
+                "color": "red",
+                "id": 2,
+                "name": "Aster"
+              },
+              {
+                "color": "green",
+                "id": 3,
+                "name": "Mallow"
+              },
+              {
+                "color": "blue",
+                "id": 1,
+                "name": "Zinnia"
+              }
+            ],
+            "status": 200
+          }
+        },
+        "fixed": {
+          "menu_options": [
+            "",
+            "name"
+          ],
+          "menu_status": 200
+        }
+      },
+      "reference_commit": "122cfdc7c7e07ba19deb59b547363b6b0e919b61",
+      "schema": "patchtrial-functional-comparison/v1",
+      "seed_sha256": "40f741caa1a02ca02c6ed3c8de94054c22efec0c9c9838437e29316386c8c262"
+    },
+    "evidence": {
+      "call": {
+        "app": {
+          "body": {
+            "app_dispatch_count": 2,
+            "observations_sha256": "90c188f4ab1cc6816c8be07fc2d95909c13d583efaf9147f0d5989ca1960d8e1"
+          },
+          "method": "GET",
+          "path": "/fixture/widgets",
+          "status": 200
+        },
+        "arguments": {
+          "probe": "sort-menu"
+        },
+        "bridge_http": 200,
+        "catalog_sha256": "c57e09a90b8d6c732b8ee5935b2d9a8aa5d30437f3844d8150d4423d21838d2d",
+        "duration_ms": 6143,
+        "tool": "capture_sort_menu"
+      },
+      "captures": [
+        {
+          "archive_sha256": "cea10fe53e472af8ac7b182c9fd8ffbbecc93a8f5bbc75ec93db6bb10d4dece3",
+          "commit": "e4e6f9196245e03a2ba124f8ba0c6fa13f48ee2d",
+          "config_sha256": "f75362b85aa494cdafeb19fa27ff8227f78a5fdf950654ee80762fb6cb0e85e3",
+          "fixture_sha256": "40f741caa1a02ca02c6ed3c8de94054c22efec0c9c9838437e29316386c8c262",
+          "process_id": 9656,
+          "responses": {
+            "blocked_color": {
+              "body": "{\"ok\": false, \"error\": \"Cannot sort table by color\", \"errors\": [\"Cannot sort table by color\"], \"status\": 400}",
+              "content_type": "application/json; charset=utf-8",
+              "path": "/fixture/widgets.json?_shape=objects&_sort=color",
+              "status": 400
+            },
+            "blocked_id": {
+              "body": "{\"ok\": false, \"error\": \"Cannot sort table by id\", \"errors\": [\"Cannot sort table by id\"], \"status\": 400}",
+              "content_type": "application/json; charset=utf-8",
+              "path": "/fixture/widgets.json?_shape=objects&_sort=id",
+              "status": 400
+            },
+            "control_menu": {
+              "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <title>fixture: control: 3 rows</title>\n    <link rel=\"stylesheet\" href=\"/-/static/app.css?_hash=c3382013458b\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\">\n\n<script>window.datasetteVersion = '1.0a40';</script>\n<script src=\"/-/static/modal.js?_hash=86b105903103\" defer></script>\n<script src=\"/-/static/datasette-manager.js?_hash=47fe291076c6\" defer></script>\n<link rel=\"alternate\" type=\"application/json+datasette\" href=\"http://localhost/fixture/control.json\"><script>window._datasetteTableData = {\"database\": \"fixture\", \"table\": \"control\", \"tableUrl\": \"/fixture/control\"};</script>\n<script src=\"/-/static/column-chooser.js?_hash=2196daa56a57\" defer></script>\n\n<script src=\"/-/static/edit-tools.js?_hash=f9432f53aa90\" defer></script>\n<script src=\"/-/static/table.js?_hash=24ef6b89839d\" defer></script>\n<script src=\"/-/static/mobile-column-actions.js?_hash=923370f3ba1c\" defer></script>\n<script>DATASETTE_ALLOW_FACET = true;</script>\n<style>\n@media only screen and (max-width: 576px) {\n.rows-and-columns td:nth-of-type(1):before { content: \"id\"; }\n.rows-and-columns td:nth-of-type(2):before { content: \"name\"; }\n.rows-and-columns td:nth-of-type(3):before { content: \"color\"; }\n}\n</style>\n</head>\n<body class=\"table db-fixture table-control\">\n<div class=\"not-footer\">\n<header class=\"hd\"><nav>\n\n  \n  \n    <p class=\"crumbs\">\n      \n        <a href=\"/\">home</a>\n        \n          /\n        \n      \n        <a href=\"/fixture\">fixture</a>\n        \n          /\n        \n      \n        <a href=\"/fixture/control\">control</a>\n        \n      \n    </p>\n  \n\n\n    \n    <details class=\"nav-menu details-menu\">\n        <summary><svg aria-labelledby=\"nav-menu-svg-title\" role=\"img\"\n            fill=\"currentColor\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\"\n            viewBox=\"0 0 16 16\" width=\"16\" height=\"16\">\n                <title id=\"nav-menu-svg-title\">Menu</title>\n                <path fill-rule=\"evenodd\" d=\"M1 2.75A.75.75 0 011.75 2h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 2.75zm0 5A.75.75 0 011.75 7h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 7.75zM1.75 12a.75.75 0 100 1.5h12.5a.75.75 0 100-1.5H1.75z\"></path>\n        </svg></summary>\n        <div class=\"nav-menu-inner\">\n            <ul>\n                <li><button type=\"button\" class=\"button-as-link\" data-navigation-search-open aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-keyshortcuts=\"/\">Jump to... <kbd class=\"keyboard-shortcut\" aria-hidden=\"true\" title=\"Keyboard shortcut: press / to open Jump to\">/</kbd></button></li>\n                \n            </ul>\n            \n        </div>\n    </details>\n    \n</nav></header>\n\n\n\n    \n\n\n\n<section class=\"content\">\n\n<div class=\"page-header\" style=\"border-color: #40f741\">\n    <h1>control</h1>\n</div>\n\n\n\n\n\n\n\n\n\n\n\n    <h3 class=\"table-summary\">\n        3 rows\n        \n    </h3>\n\n\n<form class=\"core filters\" action=\"/fixture/control\" method=\"get\">\n    \n    \n    <div class=\"filter-row filter-controls-row\">\n        <div class=\"select-wrapper\">\n            <select name=\"_filter_column\">\n                <option value=\"\">- column -</option>\n                \n                      <option>id</option>\n                \n                      <option>name</option>\n                \n                      <option>color</option>\n                \n            </select>\n        </div><div class=\"select-wrapper filter-op\">\n            <select name=\"_filter_op\">\n                \n                    <option value=\"exact\">=</option>\n                \n                    <option value=\"not\">!=</option>\n                \n                    <option value=\"contains\">contains</option>\n                \n                    <option value=\"notcontains\">does not contain</option>\n                \n                    <option value=\"endswith\">ends with</option>\n                \n                    <option value=\"startswith\">starts with</option>\n                \n                    <option value=\"gt\">&gt;</option>\n                \n                    <option value=\"gte\">\u2265</option>\n                \n                    <option value=\"lt\">&lt;</option>\n                \n                    <option value=\"lte\">\u2264</option>\n                \n                    <option value=\"like\">like</option>\n                \n                    <option value=\"notlike\">not like</option>\n                \n                    <option value=\"glob\">glob</option>\n                \n                    <option value=\"in\">in</option>\n                \n                    <option value=\"notin\">not in</option>\n                \n                    <option value=\"arraycontains\">array contains</option>\n                \n                    <option value=\"arraynotcontains\">array does not contain</option>\n                \n                    <option value=\"date\">date</option>\n                \n                    <option value=\"isnull__1\">is null</option>\n                \n                    <option value=\"notnull__1\">is not null</option>\n                \n                    <option value=\"isblank__1\">is blank</option>\n                \n                    <option value=\"notblank__1\">is not blank</option>\n                \n            </select>\n        </div><input type=\"text\" name=\"_filter_value\" class=\"filter-value\">\n    </div>\n    <div class=\"filter-row filter-actions-row\">\n        \n            <div class=\"select-wrapper\">\n                <select name=\"_sort\" id=\"sort_by\">\n                    <option value=\"\">Sort...</option>\n                    \n                        \n                            <option value=\"id\" selected>Sort by id</option>\n                        \n                    \n                        \n                            <option value=\"name\">Sort by name</option>\n                        \n                    \n                        \n                    \n                </select>\n            </div>\n            <label class=\"sort_by_desc\"><input type=\"checkbox\" name=\"_sort_by_desc\" tabindex=\"0\"> descending</label>\n        \n        \n        <input type=\"submit\" value=\"Apply filters\" tabindex=\"0\">\n    </div>\n</form>\n\n\n\n\n    <p><a class=\"not-underlined\" title=\"select id, name, color from control order by id limit 101\" href=\"/fixture?sql=select+id%2C+name%2C+color+from+control+order+by+id+limit+101\">&#x270e; <span class=\"underlined\">View and edit SQL</span></a></p>\n\n\n<p class=\"export-links\">This data as <a href=\"/fixture/control.json\">json</a>, <a href=\"/fixture/control.csv?_size=max\">CSV</a> (<a href=\"#export\">advanced</a>)</p>\n\n\n\n\n\n\n    <div class=\"facet-results\">\n    \n</div>\n\n\n\n<column-chooser></column-chooser>\n<button class=\"choose-columns-mobile small-screen-only\" onclick=\"openColumnChooser()\">Choose columns</button>\n<button type=\"button\" class=\"column-actions-mobile small-screen-only\">\n    <svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n        <circle cx=\"12\" cy=\"12\" r=\"3\"></circle>\n        <path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z\"></path>\n    </svg>\n    <span>Column actions</span>\n</button>\n<script>\nwindow._columnChooserData = {\"allColumns\": [\"id\", \"name\", \"color\"], \"primaryKeys\": [\"id\"], \"selectedColumns\": [\"id\", \"name\", \"color\"]};\n</script>\n\n\n\n\n\n<!-- above-table-panel is a hook node for plugins to attach to . Displays even if no data available -->\n<div class=\"above-table-panel\"> </div>\n\n<div class=\"table-wrapper\">\n    <table class=\"rows-and-columns\">\n        <thead>\n            <tr>\n                \n                    <th class=\"col-id\" scope=\"col\" data-column=\"id\" data-column-type=\"integer\" data-column-not-null=\"0\" data-is-pk=\"1\">\n                        \n                            \n                                <a href=\"/fixture/control?_sort_desc=id\" rel=\"nofollow\">id&nbsp;\u25bc</a>\n                            \n                        \n                    </th>\n                \n                    <th class=\"col-name\" scope=\"col\" data-column=\"name\" data-column-type=\"text\" data-column-not-null=\"1\" data-is-pk=\"0\">\n                        \n                            \n                                <a href=\"/fixture/control?_sort=name\" rel=\"nofollow\">name</a>\n                            \n                        \n                    </th>\n                \n                    <th class=\"col-color\" scope=\"col\" data-column=\"color\" data-column-type=\"text\" data-column-not-null=\"1\" data-is-pk=\"0\">\n                        \n                            color\n                        \n                    </th>\n                \n            </tr>\n        </thead>\n        <tbody>\n        \n            <tr data-row=\"1\" data-row-label=\"Zinnia\">\n                \n                    <td class=\"col-id type-pk\"><a href=\"/fixture/control/1\">1</a></td>\n                \n                    <td class=\"col-name type-str\">Zinnia</td>\n                \n                    <td class=\"col-color type-str\">blue</td>\n                \n            </tr>\n        \n            <tr data-row=\"2\" data-row-label=\"Aster\">\n                \n                    <td class=\"col-id type-pk\"><a href=\"/fixture/control/2\">2</a></td>\n                \n                    <td class=\"col-name type-str\">Aster</td>\n                \n                    <td class=\"col-color type-str\">red</td>\n                \n            </tr>\n        \n            <tr data-row=\"3\" data-row-label=\"Mallow\">\n                \n                    <td class=\"col-id type-pk\"><a href=\"/fixture/control/3\">3</a></td>\n                \n                    <td class=\"col-name type-str\">Mallow</td>\n                \n                    <td class=\"col-color type-str\">green</td>\n                \n            </tr>\n        \n        </tbody>\n    </table>\n</div>\n\n\n\n\n\n\n    <div id=\"export\" class=\"advanced-export\">\n        <h3>Advanced export</h3>\n        <p>JSON shape:\n            <a href=\"/fixture/control.json\">default</a>,\n            <a href=\"/fixture/control.json?_shape=array\">array</a>,\n            <a href=\"/fixture/control.json?_shape=array&amp;_nl=on\">newline-delimited</a>,\n                <a href=\"/fixture/control.json?_shape=object\">object</a>\n            \n        </p>\n        <form class=\"core\" action=\"/fixture/control.csv\" method=\"get\">\n            <p>\n                CSV options:\n                <label><input type=\"checkbox\" name=\"_dl\"> download file</label>\n                \n                \n                <input type=\"submit\" value=\"Export CSV\">\n                \n                    <input type=\"hidden\" name=\"_size\" value=\"max\">\n                \n            </p>\n        </form>\n    </div>\n\n\n\n    <pre class=\"wrapped-sql\">CREATE TABLE control (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    color TEXT NOT NULL\n);</pre>\n\n\n\n\n\n<script>\ndocument.addEventListener('DOMContentLoaded', function() {\n    const countLink = document.querySelector('a.count-sql');\n    if (countLink) {\n        countLink.addEventListener('click', async function(ev) {\n            ev.preventDefault();\n            // Replace countLink with span with same style attribute\n            const span = document.createElement('span');\n            span.textContent = 'counting...';\n            span.setAttribute('style', countLink.getAttribute('style'));\n            countLink.replaceWith(span);\n            countLink.setAttribute('disabled', 'disabled');\n            let url = countLink.href.replace(/(\\?|$)/, '.json$1');\n            try {\n                const response = await fetch(url);\n                console.log({response});\n                const data = await response.json();\n                console.log({data});\n                if (!response.ok) {\n                    console.log('throw error');\n                    throw new Error(data.title || data.error);\n                }\n                const count = data['rows'][0]['count(*)'];\n                const formattedCount = count.toLocaleString();\n                span.closest('h3').textContent = formattedCount + ' rows';\n            } catch (error) {\n                console.log('Update', span, 'with error message', error);\n                span.textContent = error.message;\n                span.style.color = 'red';\n            }\n        });\n    }\n});\n</script>\n\n\n\n</section>\n</div>\n<footer class=\"ft\">Powered by <a href=\"https://datasette.io/\" title=\"Datasette v1.0a40\">Datasette</a>\n&middot; Queries took 14.031ms\n\n    \n    \n    \n</footer>\n\n<script>\ndocument.body.addEventListener('click', (ev) => {\n    /* Close any open details elements that this click is outside of */\n    var target = ev.target;\n    var detailsClickedWithin = null;\n    while (target && target.tagName != 'DETAILS') {\n        target = target.parentNode;\n    }\n    if (target && target.tagName == 'DETAILS') {\n        detailsClickedWithin = target;\n    }\n    Array.from(document.querySelectorAll('details.details-menu')).filter(\n        (details) => details.open && details != detailsClickedWithin\n    ).forEach(details => details.open = false);\n});\n\n/* Sync aria-expanded and add keyboard navigation for details-menu elements */\ndocument.querySelectorAll('details.details-menu').forEach(function(details) {\n    var summary = details.querySelector('summary');\n    details.addEventListener('toggle', function() {\n        if (summary) {\n            summary.setAttribute('aria-expanded', details.open ? 'true' : 'false');\n        }\n        if (details.open) {\n            /* Focus first menu item when menu opens */\n            var firstItem = details.querySelector('[role=\"menuitem\"]');\n            if (firstItem) { firstItem.focus(); }\n        }\n    });\n});\n\ndocument.body.addEventListener('keydown', function(ev) {\n    /* Keyboard navigation for open details-menu elements */\n    var openDetails = Array.from(document.querySelectorAll('details.details-menu[open]'));\n    if (!openDetails.length) { return; }\n\n    if (ev.key === 'Escape') {\n        openDetails.forEach(function(details) {\n            details.open = false;\n            var summary = details.querySelector('summary');\n            if (summary) { summary.focus(); }\n        });\n        return;\n    }\n\n    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {\n        var focused = document.activeElement;\n        openDetails.forEach(function(details) {\n            var items = Array.from(details.querySelectorAll('[role=\"menuitem\"]'));\n            if (!items.length) { return; }\n            var idx = items.indexOf(focused);\n            if (idx === -1) { return; }\n            ev.preventDefault();\n            if (ev.key === 'ArrowDown') {\n                items[(idx + 1) % items.length].focus();\n            } else {\n                items[(idx - 1 + items.length) % items.length].focus();\n            }\n        });\n    }\n});\n</script>\n\n\n\n<!-- Templates considered: table-fixture-control.html, *table.html -->\n<script src=\"/-/static/navigation-search.js?_hash=bf7038fc2ace\" defer></script>\n<navigation-search url=\"/-/jump\"></navigation-search>\n</body>\n</html>",
+              "content_type": "text/html; charset=utf-8",
+              "path": "/fixture/control",
+              "status": 200
+            },
+            "menu": {
+              "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <title>fixture: widgets: 3 rows</title>\n    <link rel=\"stylesheet\" href=\"/-/static/app.css?_hash=c3382013458b\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\">\n\n<script>window.datasetteVersion = '1.0a40';</script>\n<script src=\"/-/static/modal.js?_hash=86b105903103\" defer></script>\n<script src=\"/-/static/datasette-manager.js?_hash=47fe291076c6\" defer></script>\n<link rel=\"alternate\" type=\"application/json+datasette\" href=\"http://localhost/fixture/widgets.json\"><script>window._datasetteTableData = {\"database\": \"fixture\", \"table\": \"widgets\", \"tableUrl\": \"/fixture/widgets\"};</script>\n<script src=\"/-/static/column-chooser.js?_hash=2196daa56a57\" defer></script>\n\n<script src=\"/-/static/edit-tools.js?_hash=f9432f53aa90\" defer></script>\n<script src=\"/-/static/table.js?_hash=24ef6b89839d\" defer></script>\n<script src=\"/-/static/mobile-column-actions.js?_hash=923370f3ba1c\" defer></script>\n<script>DATASETTE_ALLOW_FACET = true;</script>\n<style>\n@media only screen and (max-width: 576px) {\n.rows-and-columns td:nth-of-type(1):before { content: \"id\"; }\n.rows-and-columns td:nth-of-type(2):before { content: \"name\"; }\n.rows-and-columns td:nth-of-type(3):before { content: \"color\"; }\n}\n</style>\n</head>\n<body class=\"table db-fixture table-widgets\">\n<div class=\"not-footer\">\n<header class=\"hd\"><nav>\n\n  \n  \n    <p class=\"crumbs\">\n      \n        <a href=\"/\">home</a>\n        \n          /\n        \n      \n        <a href=\"/fixture\">fixture</a>\n        \n          /\n        \n      \n        <a href=\"/fixture/widgets\">widgets</a>\n        \n      \n    </p>\n  \n\n\n    \n    <details class=\"nav-menu details-menu\">\n        <summary><svg aria-labelledby=\"nav-menu-svg-title\" role=\"img\"\n            fill=\"currentColor\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\"\n            viewBox=\"0 0 16 16\" width=\"16\" height=\"16\">\n                <title id=\"nav-menu-svg-title\">Menu</title>\n                <path fill-rule=\"evenodd\" d=\"M1 2.75A.75.75 0 011.75 2h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 2.75zm0 5A.75.75 0 011.75 7h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 7.75zM1.75 12a.75.75 0 100 1.5h12.5a.75.75 0 100-1.5H1.75z\"></path>\n        </svg></summary>\n        <div class=\"nav-menu-inner\">\n            <ul>\n                <li><button type=\"button\" class=\"button-as-link\" data-navigation-search-open aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-keyshortcuts=\"/\">Jump to... <kbd class=\"keyboard-shortcut\" aria-hidden=\"true\" title=\"Keyboard shortcut: press / to open Jump to\">/</kbd></button></li>\n                \n            </ul>\n            \n        </div>\n    </details>\n    \n</nav></header>\n\n\n\n    \n\n\n\n<section class=\"content\">\n\n<div class=\"page-header\" style=\"border-color: #40f741\">\n    <h1>widgets</h1>\n</div>\n\n\n\n\n\n\n\n\n\n\n\n    <h3 class=\"table-summary\">\n        3 rows\n        \n    </h3>\n\n\n<form class=\"core filters\" action=\"/fixture/widgets\" method=\"get\">\n    \n    \n    <div class=\"filter-row filter-controls-row\">\n        <div class=\"select-wrapper\">\n            <select name=\"_filter_column\">\n                <option value=\"\">- column -</option>\n                \n                      <option>id</option>\n                \n                      <option>name</option>\n                \n                      <option>color</option>\n                \n            </select>\n        </div><div class=\"select-wrapper filter-op\">\n            <select name=\"_filter_op\">\n                \n                    <option value=\"exact\">=</option>\n                \n                    <option value=\"not\">!=</option>\n                \n                    <option value=\"contains\">contains</option>\n                \n                    <option value=\"notcontains\">does not contain</option>\n                \n                    <option value=\"endswith\">ends with</option>\n                \n                    <option value=\"startswith\">starts with</option>\n                \n                    <option value=\"gt\">&gt;</option>\n                \n                    <option value=\"gte\">\u2265</option>\n                \n                    <option value=\"lt\">&lt;</option>\n                \n                    <option value=\"lte\">\u2264</option>\n                \n                    <option value=\"like\">like</option>\n                \n                    <option value=\"notlike\">not like</option>\n                \n                    <option value=\"glob\">glob</option>\n                \n                    <option value=\"in\">in</option>\n                \n                    <option value=\"notin\">not in</option>\n                \n                    <option value=\"arraycontains\">array contains</option>\n                \n                    <option value=\"arraynotcontains\">array does not contain</option>\n                \n                    <option value=\"date\">date</option>\n                \n                    <option value=\"isnull__1\">is null</option>\n                \n                    <option value=\"notnull__1\">is not null</option>\n                \n                    <option value=\"isblank__1\">is blank</option>\n                \n                    <option value=\"notblank__1\">is not blank</option>\n                \n            </select>\n        </div><input type=\"text\" name=\"_filter_value\" class=\"filter-value\">\n    </div>\n    <div class=\"filter-row filter-actions-row\">\n        \n            <div class=\"select-wrapper\">\n                <select name=\"_sort\" id=\"sort_by\">\n                    <option value=\"\">Sort...</option>\n                    \n                        \n                            <option value=\"id\" selected>Sort by id</option>\n                        \n                    \n                        \n                            <option value=\"name\">Sort by name</option>\n                        \n                    \n                        \n                    \n                </select>\n            </div>\n            <label class=\"sort_by_desc\"><input type=\"checkbox\" name=\"_sort_by_desc\" tabindex=\"0\"> descending</label>\n        \n        \n        <input type=\"submit\" value=\"Apply filters\" tabindex=\"0\">\n    </div>\n</form>\n\n\n\n\n    <p><a class=\"not-underlined\" title=\"select id, name, color from widgets order by id limit 101\" href=\"/fixture?sql=select+id%2C+name%2C+color+from+widgets+order+by+id+limit+101\">&#x270e; <span class=\"underlined\">View and edit SQL</span></a></p>\n\n\n<p class=\"export-links\">This data as <a href=\"/fixture/widgets.json\">json</a>, <a href=\"/fixture/widgets.csv?_size=max\">CSV</a> (<a href=\"#export\">advanced</a>)</p>\n\n\n\n\n\n\n    <div class=\"facet-results\">\n    \n</div>\n\n\n\n<column-chooser></column-chooser>\n<button class=\"choose-columns-mobile small-screen-only\" onclick=\"openColumnChooser()\">Choose columns</button>\n<button type=\"button\" class=\"column-actions-mobile small-screen-only\">\n    <svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n        <circle cx=\"12\" cy=\"12\" r=\"3\"></circle>\n        <path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z\"></path>\n    </svg>\n    <span>Column actions</span>\n</button>\n<script>\nwindow._columnChooserData = {\"allColumns\": [\"id\", \"name\", \"color\"], \"primaryKeys\": [\"id\"], \"selectedColumns\": [\"id\", \"name\", \"color\"]};\n</script>\n\n\n\n\n\n<!-- above-table-panel is a hook node for plugins to attach to . Displays even if no data available -->\n<div class=\"above-table-panel\"> </div>\n\n<div class=\"table-wrapper\">\n    <table class=\"rows-and-columns\">\n        <thead>\n            <tr>\n                \n                    <th class=\"col-id\" scope=\"col\" data-column=\"id\" data-column-type=\"integer\" data-column-not-null=\"0\" data-is-pk=\"1\">\n                        \n                            \n                                <a href=\"/fixture/widgets?_sort_desc=id\" rel=\"nofollow\">id&nbsp;\u25bc</a>\n                            \n                        \n                    </th>\n                \n                    <th class=\"col-name\" scope=\"col\" data-column=\"name\" data-column-type=\"text\" data-column-not-null=\"1\" data-is-pk=\"0\">\n                        \n                            \n                                <a href=\"/fixture/widgets?_sort=name\" rel=\"nofollow\">name</a>\n                            \n                        \n                    </th>\n                \n                    <th class=\"col-color\" scope=\"col\" data-column=\"color\" data-column-type=\"text\" data-column-not-null=\"1\" data-is-pk=\"0\">\n                        \n                            color\n                        \n                    </th>\n                \n            </tr>\n        </thead>\n        <tbody>\n        \n            <tr data-row=\"1\" data-row-label=\"Zinnia\">\n                \n                    <td class=\"col-id type-pk\"><a href=\"/fixture/widgets/1\">1</a></td>\n                \n                    <td class=\"col-name type-str\">Zinnia</td>\n                \n                    <td class=\"col-color type-str\">blue</td>\n                \n            </tr>\n        \n            <tr data-row=\"2\" data-row-label=\"Aster\">\n                \n                    <td class=\"col-id type-pk\"><a href=\"/fixture/widgets/2\">2</a></td>\n                \n                    <td class=\"col-name type-str\">Aster</td>\n                \n                    <td class=\"col-color type-str\">red</td>\n                \n            </tr>\n        \n            <tr data-row=\"3\" data-row-label=\"Mallow\">\n                \n                    <td class=\"col-id type-pk\"><a href=\"/fixture/widgets/3\">3</a></td>\n                \n                    <td class=\"col-name type-str\">Mallow</td>\n                \n                    <td class=\"col-color type-str\">green</td>\n                \n            </tr>\n        \n        </tbody>\n    </table>\n</div>\n\n\n\n\n\n\n    <div id=\"export\" class=\"advanced-export\">\n        <h3>Advanced export</h3>\n        <p>JSON shape:\n            <a href=\"/fixture/widgets.json\">default</a>,\n            <a href=\"/fixture/widgets.json?_shape=array\">array</a>,\n            <a href=\"/fixture/widgets.json?_shape=array&amp;_nl=on\">newline-delimited</a>,\n                <a href=\"/fixture/widgets.json?_shape=object\">object</a>\n            \n        </p>\n        <form class=\"core\" action=\"/fixture/widgets.csv\" method=\"get\">\n            <p>\n                CSV options:\n                <label><input type=\"checkbox\" name=\"_dl\"> download file</label>\n                \n                \n                <input type=\"submit\" value=\"Export CSV\">\n                \n                    <input type=\"hidden\" name=\"_size\" value=\"max\">\n                \n            </p>\n        </form>\n    </div>\n\n\n\n    <pre class=\"wrapped-sql\">CREATE TABLE widgets (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    color TEXT NOT NULL\n);</pre>\n\n\n\n\n\n<script>\ndocument.addEventListener('DOMContentLoaded', function() {\n    const countLink = document.querySelector('a.count-sql');\n    if (countLink) {\n        countLink.addEventListener('click', async function(ev) {\n            ev.preventDefault();\n            // Replace countLink with span with same style attribute\n            const span = document.createElement('span');\n            span.textContent = 'counting...';\n            span.setAttribute('style', countLink.getAttribute('style'));\n            countLink.replaceWith(span);\n            countLink.setAttribute('disabled', 'disabled');\n            let url = countLink.href.replace(/(\\?|$)/, '.json$1');\n            try {\n                const response = await fetch(url);\n                console.log({response});\n                const data = await response.json();\n                console.log({data});\n                if (!response.ok) {\n                    console.log('throw error');\n                    throw new Error(data.title || data.error);\n                }\n                const count = data['rows'][0]['count(*)'];\n                const formattedCount = count.toLocaleString();\n                span.closest('h3').textContent = formattedCount + ' rows';\n            } catch (error) {\n                console.log('Update', span, 'with error message', error);\n                span.textContent = error.message;\n                span.style.color = 'red';\n            }\n        });\n    }\n});\n</script>\n\n\n\n</section>\n</div>\n<footer class=\"ft\">Powered by <a href=\"https://datasette.io/\" title=\"Datasette v1.0a40\">Datasette</a>\n&middot; Queries took 29.643ms\n\n    \n    \n    \n</footer>\n\n<script>\ndocument.body.addEventListener('click', (ev) => {\n    /* Close any open details elements that this click is outside of */\n    var target = ev.target;\n    var detailsClickedWithin = null;\n    while (target && target.tagName != 'DETAILS') {\n        target = target.parentNode;\n    }\n    if (target && target.tagName == 'DETAILS') {\n        detailsClickedWithin = target;\n    }\n    Array.from(document.querySelectorAll('details.details-menu')).filter(\n        (details) => details.open && details != detailsClickedWithin\n    ).forEach(details => details.open = false);\n});\n\n/* Sync aria-expanded and add keyboard navigation for details-menu elements */\ndocument.querySelectorAll('details.details-menu').forEach(function(details) {\n    var summary = details.querySelector('summary');\n    details.addEventListener('toggle', function() {\n        if (summary) {\n            summary.setAttribute('aria-expanded', details.open ? 'true' : 'false');\n        }\n        if (details.open) {\n            /* Focus first menu item when menu opens */\n            var firstItem = details.querySelector('[role=\"menuitem\"]');\n            if (firstItem) { firstItem.focus(); }\n        }\n    });\n});\n\ndocument.body.addEventListener('keydown', function(ev) {\n    /* Keyboard navigation for open details-menu elements */\n    var openDetails = Array.from(document.querySelectorAll('details.details-menu[open]'));\n    if (!openDetails.length) { return; }\n\n    if (ev.key === 'Escape') {\n        openDetails.forEach(function(details) {\n            details.open = false;\n            var summary = details.querySelector('summary');\n            if (summary) { summary.focus(); }\n        });\n        return;\n    }\n\n    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {\n        var focused = document.activeElement;\n        openDetails.forEach(function(details) {\n            var items = Array.from(details.querySelectorAll('[role=\"menuitem\"]'));\n            if (!items.length) { return; }\n            var idx = items.indexOf(focused);\n            if (idx === -1) { return; }\n            ev.preventDefault();\n            if (ev.key === 'ArrowDown') {\n                items[(idx + 1) % items.length].focus();\n            } else {\n                items[(idx - 1 + items.length) % items.length].focus();\n            }\n        });\n    }\n});\n</script>\n\n\n\n<!-- Templates considered: table-fixture-widgets.html, *table.html -->\n<script src=\"/-/static/navigation-search.js?_hash=bf7038fc2ace\" defer></script>\n<navigation-search url=\"/-/jump\"></navigation-search>\n</body>\n</html>",
+              "content_type": "text/html; charset=utf-8",
+              "path": "/fixture/widgets",
+              "status": 200
+            },
+            "name_sort": {
+              "body": "{\"ok\": true, \"next\": null, \"next_url\": null, \"rows\": [{\"id\": 2, \"name\": \"Aster\", \"color\": \"red\"}, {\"id\": 3, \"name\": \"Mallow\", \"color\": \"green\"}, {\"id\": 1, \"name\": \"Zinnia\", \"color\": \"blue\"}], \"truncated\": false}",
+              "content_type": "application/json; charset=utf-8",
+              "path": "/fixture/widgets.json?_shape=objects&_sort=name",
+              "status": 200
+            }
+          },
+          "role": "base",
+          "run_id": "41f86b049d8a408db4aa919809646b1b",
+          "runtime": {
+            "datasette": "1.0a40",
+            "machine": "aarch64",
+            "python": "3.14.10",
+            "release": "6.12.118+deb13-cloud-arm64",
+            "sqlite": "3.40.1",
+            "system": "Linux"
+          },
+          "source_tree_sha256": "03254b6dae1279715ef9fad60028202c245966b009ceb4ea8f1e93a377789cf6"
+        },
+        {
+          "archive_sha256": "d70ea3154e36a750fff0a6a7bc636bc20e5737b1eab491f007a9cd14e632582e",
+          "commit": "122cfdc7c7e07ba19deb59b547363b6b0e919b61",
+          "config_sha256": "f75362b85aa494cdafeb19fa27ff8227f78a5fdf950654ee80762fb6cb0e85e3",
+          "fixture_sha256": "40f741caa1a02ca02c6ed3c8de94054c22efec0c9c9838437e29316386c8c262",
+          "process_id": 9724,
+          "responses": {
+            "blocked_color": {
+              "body": "{\"ok\": false, \"error\": \"Cannot sort table by color\", \"errors\": [\"Cannot sort table by color\"], \"status\": 400}",
+              "content_type": "application/json; charset=utf-8",
+              "path": "/fixture/widgets.json?_shape=objects&_sort=color",
+              "status": 400
+            },
+            "blocked_id": {
+              "body": "{\"ok\": false, \"error\": \"Cannot sort table by id\", \"errors\": [\"Cannot sort table by id\"], \"status\": 400}",
+              "content_type": "application/json; charset=utf-8",
+              "path": "/fixture/widgets.json?_shape=objects&_sort=id",
+              "status": 400
+            },
+            "control_menu": {
+              "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <title>fixture: control: 3 rows</title>\n    <link rel=\"stylesheet\" href=\"/-/static/app.css?_hash=c3382013458b\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\">\n\n<script>window.datasetteVersion = '1.0a40';</script>\n<script src=\"/-/static/modal.js?_hash=86b105903103\" defer></script>\n<script src=\"/-/static/datasette-manager.js?_hash=47fe291076c6\" defer></script>\n<link rel=\"alternate\" type=\"application/json+datasette\" href=\"http://localhost/fixture/control.json\"><script>window._datasetteTableData = {\"database\": \"fixture\", \"table\": \"control\", \"tableUrl\": \"/fixture/control\"};</script>\n<script src=\"/-/static/column-chooser.js?_hash=2196daa56a57\" defer></script>\n\n<script src=\"/-/static/edit-tools.js?_hash=f9432f53aa90\" defer></script>\n<script src=\"/-/static/table.js?_hash=24ef6b89839d\" defer></script>\n<script src=\"/-/static/mobile-column-actions.js?_hash=923370f3ba1c\" defer></script>\n<script>DATASETTE_ALLOW_FACET = true;</script>\n<style>\n@media only screen and (max-width: 576px) {\n.rows-and-columns td:nth-of-type(1):before { content: \"id\"; }\n.rows-and-columns td:nth-of-type(2):before { content: \"name\"; }\n.rows-and-columns td:nth-of-type(3):before { content: \"color\"; }\n}\n</style>\n</head>\n<body class=\"table db-fixture table-control\">\n<div class=\"not-footer\">\n<header class=\"hd\"><nav>\n\n  \n  \n    <p class=\"crumbs\">\n      \n        <a href=\"/\">home</a>\n        \n          /\n        \n      \n        <a href=\"/fixture\">fixture</a>\n        \n          /\n        \n      \n        <a href=\"/fixture/control\">control</a>\n        \n      \n    </p>\n  \n\n\n    \n    <details class=\"nav-menu details-menu\">\n        <summary><svg aria-labelledby=\"nav-menu-svg-title\" role=\"img\"\n            fill=\"currentColor\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\"\n            viewBox=\"0 0 16 16\" width=\"16\" height=\"16\">\n                <title id=\"nav-menu-svg-title\">Menu</title>\n                <path fill-rule=\"evenodd\" d=\"M1 2.75A.75.75 0 011.75 2h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 2.75zm0 5A.75.75 0 011.75 7h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 7.75zM1.75 12a.75.75 0 100 1.5h12.5a.75.75 0 100-1.5H1.75z\"></path>\n        </svg></summary>\n        <div class=\"nav-menu-inner\">\n            <ul>\n                <li><button type=\"button\" class=\"button-as-link\" data-navigation-search-open aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-keyshortcuts=\"/\">Jump to... <kbd class=\"keyboard-shortcut\" aria-hidden=\"true\" title=\"Keyboard shortcut: press / to open Jump to\">/</kbd></button></li>\n                \n            </ul>\n            \n        </div>\n    </details>\n    \n</nav></header>\n\n\n\n    \n\n\n\n<section class=\"content\">\n\n<div class=\"page-header\" style=\"border-color: #40f741\">\n    <h1>control</h1>\n</div>\n\n\n\n\n\n\n\n\n\n\n\n    <h3 class=\"table-summary\">\n        3 rows\n        \n    </h3>\n\n\n<form class=\"core filters\" action=\"/fixture/control\" method=\"get\">\n    \n    \n    <div class=\"filter-row filter-controls-row\">\n        <div class=\"select-wrapper\">\n            <select name=\"_filter_column\">\n                <option value=\"\">- column -</option>\n                \n                      <option>id</option>\n                \n                      <option>name</option>\n                \n                      <option>color</option>\n                \n            </select>\n        </div><div class=\"select-wrapper filter-op\">\n            <select name=\"_filter_op\">\n                \n                    <option value=\"exact\">=</option>\n                \n                    <option value=\"not\">!=</option>\n                \n                    <option value=\"contains\">contains</option>\n                \n                    <option value=\"notcontains\">does not contain</option>\n                \n                    <option value=\"endswith\">ends with</option>\n                \n                    <option value=\"startswith\">starts with</option>\n                \n                    <option value=\"gt\">&gt;</option>\n                \n                    <option value=\"gte\">\u2265</option>\n                \n                    <option value=\"lt\">&lt;</option>\n                \n                    <option value=\"lte\">\u2264</option>\n                \n                    <option value=\"like\">like</option>\n                \n                    <option value=\"notlike\">not like</option>\n                \n                    <option value=\"glob\">glob</option>\n                \n                    <option value=\"in\">in</option>\n                \n                    <option value=\"notin\">not in</option>\n                \n                    <option value=\"arraycontains\">array contains</option>\n                \n                    <option value=\"arraynotcontains\">array does not contain</option>\n                \n                    <option value=\"date\">date</option>\n                \n                    <option value=\"isnull__1\">is null</option>\n                \n                    <option value=\"notnull__1\">is not null</option>\n                \n                    <option value=\"isblank__1\">is blank</option>\n                \n                    <option value=\"notblank__1\">is not blank</option>\n                \n            </select>\n        </div><input type=\"text\" name=\"_filter_value\" class=\"filter-value\">\n    </div>\n    <div class=\"filter-row filter-actions-row\">\n        \n            <div class=\"select-wrapper\">\n                <select name=\"_sort\" id=\"sort_by\">\n                    <option value=\"\">Sort...</option>\n                    \n                        \n                            <option value=\"id\" selected>Sort by id</option>\n                        \n                    \n                        \n                            <option value=\"name\">Sort by name</option>\n                        \n                    \n                        \n                    \n                </select>\n            </div>\n            <label class=\"sort_by_desc\"><input type=\"checkbox\" name=\"_sort_by_desc\" tabindex=\"0\"> descending</label>\n        \n        \n        <input type=\"submit\" value=\"Apply filters\" tabindex=\"0\">\n    </div>\n</form>\n\n\n\n\n    <p><a class=\"not-underlined\" title=\"select id, name, color from control order by id limit 101\" href=\"/fixture?sql=select+id%2C+name%2C+color+from+control+order+by+id+limit+101\">&#x270e; <span class=\"underlined\">View and edit SQL</span></a></p>\n\n\n<p class=\"export-links\">This data as <a href=\"/fixture/control.json\">json</a>, <a href=\"/fixture/control.csv?_size=max\">CSV</a> (<a href=\"#export\">advanced</a>)</p>\n\n\n\n\n\n\n    <div class=\"facet-results\">\n    \n</div>\n\n\n\n<column-chooser></column-chooser>\n<button class=\"choose-columns-mobile small-screen-only\" onclick=\"openColumnChooser()\">Choose columns</button>\n<button type=\"button\" class=\"column-actions-mobile small-screen-only\">\n    <svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n        <circle cx=\"12\" cy=\"12\" r=\"3\"></circle>\n        <path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z\"></path>\n    </svg>\n    <span>Column actions</span>\n</button>\n<script>\nwindow._columnChooserData = {\"allColumns\": [\"id\", \"name\", \"color\"], \"primaryKeys\": [\"id\"], \"selectedColumns\": [\"id\", \"name\", \"color\"]};\n</script>\n\n\n\n\n\n<!-- above-table-panel is a hook node for plugins to attach to . Displays even if no data available -->\n<div class=\"above-table-panel\"> </div>\n\n<div class=\"table-wrapper\">\n    <table class=\"rows-and-columns\">\n        <thead>\n            <tr>\n                \n                    <th class=\"col-id\" scope=\"col\" data-column=\"id\" data-column-type=\"integer\" data-column-not-null=\"0\" data-is-pk=\"1\">\n                        \n                            \n                                <a href=\"/fixture/control?_sort_desc=id\" rel=\"nofollow\">id&nbsp;\u25bc</a>\n                            \n                        \n                    </th>\n                \n                    <th class=\"col-name\" scope=\"col\" data-column=\"name\" data-column-type=\"text\" data-column-not-null=\"1\" data-is-pk=\"0\">\n                        \n                            \n                                <a href=\"/fixture/control?_sort=name\" rel=\"nofollow\">name</a>\n                            \n                        \n                    </th>\n                \n                    <th class=\"col-color\" scope=\"col\" data-column=\"color\" data-column-type=\"text\" data-column-not-null=\"1\" data-is-pk=\"0\">\n                        \n                            color\n                        \n                    </th>\n                \n            </tr>\n        </thead>\n        <tbody>\n        \n            <tr data-row=\"1\" data-row-label=\"Zinnia\">\n                \n                    <td class=\"col-id type-pk\"><a href=\"/fixture/control/1\">1</a></td>\n                \n                    <td class=\"col-name type-str\">Zinnia</td>\n                \n                    <td class=\"col-color type-str\">blue</td>\n                \n            </tr>\n        \n            <tr data-row=\"2\" data-row-label=\"Aster\">\n                \n                    <td class=\"col-id type-pk\"><a href=\"/fixture/control/2\">2</a></td>\n                \n                    <td class=\"col-name type-str\">Aster</td>\n                \n                    <td class=\"col-color type-str\">red</td>\n                \n            </tr>\n        \n            <tr data-row=\"3\" data-row-label=\"Mallow\">\n                \n                    <td class=\"col-id type-pk\"><a href=\"/fixture/control/3\">3</a></td>\n                \n                    <td class=\"col-name type-str\">Mallow</td>\n                \n                    <td class=\"col-color type-str\">green</td>\n                \n            </tr>\n        \n        </tbody>\n    </table>\n</div>\n\n\n\n\n\n\n    <div id=\"export\" class=\"advanced-export\">\n        <h3>Advanced export</h3>\n        <p>JSON shape:\n            <a href=\"/fixture/control.json\">default</a>,\n            <a href=\"/fixture/control.json?_shape=array\">array</a>,\n            <a href=\"/fixture/control.json?_shape=array&amp;_nl=on\">newline-delimited</a>,\n                <a href=\"/fixture/control.json?_shape=object\">object</a>\n            \n        </p>\n        <form class=\"core\" action=\"/fixture/control.csv\" method=\"get\">\n            <p>\n                CSV options:\n                <label><input type=\"checkbox\" name=\"_dl\"> download file</label>\n                \n                \n                <input type=\"submit\" value=\"Export CSV\">\n                \n                    <input type=\"hidden\" name=\"_size\" value=\"max\">\n                \n            </p>\n        </form>\n    </div>\n\n\n\n    <pre class=\"wrapped-sql\">CREATE TABLE control (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    color TEXT NOT NULL\n);</pre>\n\n\n\n\n\n<script>\ndocument.addEventListener('DOMContentLoaded', function() {\n    const countLink = document.querySelector('a.count-sql');\n    if (countLink) {\n        countLink.addEventListener('click', async function(ev) {\n            ev.preventDefault();\n            // Replace countLink with span with same style attribute\n            const span = document.createElement('span');\n            span.textContent = 'counting...';\n            span.setAttribute('style', countLink.getAttribute('style'));\n            countLink.replaceWith(span);\n            countLink.setAttribute('disabled', 'disabled');\n            let url = countLink.href.replace(/(\\?|$)/, '.json$1');\n            try {\n                const response = await fetch(url);\n                console.log({response});\n                const data = await response.json();\n                console.log({data});\n                if (!response.ok) {\n                    console.log('throw error');\n                    throw new Error(data.title || data.error);\n                }\n                const count = data['rows'][0]['count(*)'];\n                const formattedCount = count.toLocaleString();\n                span.closest('h3').textContent = formattedCount + ' rows';\n            } catch (error) {\n                console.log('Update', span, 'with error message', error);\n                span.textContent = error.message;\n                span.style.color = 'red';\n            }\n        });\n    }\n});\n</script>\n\n\n\n</section>\n</div>\n<footer class=\"ft\">Powered by <a href=\"https://datasette.io/\" title=\"Datasette v1.0a40\">Datasette</a>\n&middot; Queries took 36.304ms\n\n    \n    \n    \n</footer>\n\n<script>\ndocument.body.addEventListener('click', (ev) => {\n    /* Close any open details elements that this click is outside of */\n    var target = ev.target;\n    var detailsClickedWithin = null;\n    while (target && target.tagName != 'DETAILS') {\n        target = target.parentNode;\n    }\n    if (target && target.tagName == 'DETAILS') {\n        detailsClickedWithin = target;\n    }\n    Array.from(document.querySelectorAll('details.details-menu')).filter(\n        (details) => details.open && details != detailsClickedWithin\n    ).forEach(details => details.open = false);\n});\n\n/* Sync aria-expanded and add keyboard navigation for details-menu elements */\ndocument.querySelectorAll('details.details-menu').forEach(function(details) {\n    var summary = details.querySelector('summary');\n    details.addEventListener('toggle', function() {\n        if (summary) {\n            summary.setAttribute('aria-expanded', details.open ? 'true' : 'false');\n        }\n        if (details.open) {\n            /* Focus first menu item when menu opens */\n            var firstItem = details.querySelector('[role=\"menuitem\"]');\n            if (firstItem) { firstItem.focus(); }\n        }\n    });\n});\n\ndocument.body.addEventListener('keydown', function(ev) {\n    /* Keyboard navigation for open details-menu elements */\n    var openDetails = Array.from(document.querySelectorAll('details.details-menu[open]'));\n    if (!openDetails.length) { return; }\n\n    if (ev.key === 'Escape') {\n        openDetails.forEach(function(details) {\n            details.open = false;\n            var summary = details.querySelector('summary');\n            if (summary) { summary.focus(); }\n        });\n        return;\n    }\n\n    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {\n        var focused = document.activeElement;\n        openDetails.forEach(function(details) {\n            var items = Array.from(details.querySelectorAll('[role=\"menuitem\"]'));\n            if (!items.length) { return; }\n            var idx = items.indexOf(focused);\n            if (idx === -1) { return; }\n            ev.preventDefault();\n            if (ev.key === 'ArrowDown') {\n                items[(idx + 1) % items.length].focus();\n            } else {\n                items[(idx - 1 + items.length) % items.length].focus();\n            }\n        });\n    }\n});\n</script>\n\n\n\n<!-- Templates considered: table-fixture-control.html, *table.html -->\n<script src=\"/-/static/navigation-search.js?_hash=bf7038fc2ace\" defer></script>\n<navigation-search url=\"/-/jump\"></navigation-search>\n</body>\n</html>",
+              "content_type": "text/html; charset=utf-8",
+              "path": "/fixture/control",
+              "status": 200
+            },
+            "menu": {
+              "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <title>fixture: widgets: 3 rows</title>\n    <link rel=\"stylesheet\" href=\"/-/static/app.css?_hash=c3382013458b\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\">\n\n<script>window.datasetteVersion = '1.0a40';</script>\n<script src=\"/-/static/modal.js?_hash=86b105903103\" defer></script>\n<script src=\"/-/static/datasette-manager.js?_hash=47fe291076c6\" defer></script>\n<link rel=\"alternate\" type=\"application/json+datasette\" href=\"http://localhost/fixture/widgets.json\"><script>window._datasetteTableData = {\"database\": \"fixture\", \"table\": \"widgets\", \"tableUrl\": \"/fixture/widgets\"};</script>\n<script src=\"/-/static/column-chooser.js?_hash=2196daa56a57\" defer></script>\n\n<script src=\"/-/static/edit-tools.js?_hash=f9432f53aa90\" defer></script>\n<script src=\"/-/static/table.js?_hash=24ef6b89839d\" defer></script>\n<script src=\"/-/static/mobile-column-actions.js?_hash=923370f3ba1c\" defer></script>\n<script>DATASETTE_ALLOW_FACET = true;</script>\n<style>\n@media only screen and (max-width: 576px) {\n.rows-and-columns td:nth-of-type(1):before { content: \"id\"; }\n.rows-and-columns td:nth-of-type(2):before { content: \"name\"; }\n.rows-and-columns td:nth-of-type(3):before { content: \"color\"; }\n}\n</style>\n</head>\n<body class=\"table db-fixture table-widgets\">\n<div class=\"not-footer\">\n<header class=\"hd\"><nav>\n\n  \n  \n    <p class=\"crumbs\">\n      \n        <a href=\"/\">home</a>\n        \n          /\n        \n      \n        <a href=\"/fixture\">fixture</a>\n        \n          /\n        \n      \n        <a href=\"/fixture/widgets\">widgets</a>\n        \n      \n    </p>\n  \n\n\n    \n    <details class=\"nav-menu details-menu\">\n        <summary><svg aria-labelledby=\"nav-menu-svg-title\" role=\"img\"\n            fill=\"currentColor\" stroke=\"currentColor\" xmlns=\"http://www.w3.org/2000/svg\"\n            viewBox=\"0 0 16 16\" width=\"16\" height=\"16\">\n                <title id=\"nav-menu-svg-title\">Menu</title>\n                <path fill-rule=\"evenodd\" d=\"M1 2.75A.75.75 0 011.75 2h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 2.75zm0 5A.75.75 0 011.75 7h12.5a.75.75 0 110 1.5H1.75A.75.75 0 011 7.75zM1.75 12a.75.75 0 100 1.5h12.5a.75.75 0 100-1.5H1.75z\"></path>\n        </svg></summary>\n        <div class=\"nav-menu-inner\">\n            <ul>\n                <li><button type=\"button\" class=\"button-as-link\" data-navigation-search-open aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-keyshortcuts=\"/\">Jump to... <kbd class=\"keyboard-shortcut\" aria-hidden=\"true\" title=\"Keyboard shortcut: press / to open Jump to\">/</kbd></button></li>\n                \n            </ul>\n            \n        </div>\n    </details>\n    \n</nav></header>\n\n\n\n    \n\n\n\n<section class=\"content\">\n\n<div class=\"page-header\" style=\"border-color: #40f741\">\n    <h1>widgets</h1>\n</div>\n\n\n\n\n\n\n\n\n\n\n\n    <h3 class=\"table-summary\">\n        3 rows\n        \n    </h3>\n\n\n<form class=\"core filters\" action=\"/fixture/widgets\" method=\"get\">\n    \n    \n    <div class=\"filter-row filter-controls-row\">\n        <div class=\"select-wrapper\">\n            <select name=\"_filter_column\">\n                <option value=\"\">- column -</option>\n                \n                      <option>id</option>\n                \n                      <option>name</option>\n                \n                      <option>color</option>\n                \n            </select>\n        </div><div class=\"select-wrapper filter-op\">\n            <select name=\"_filter_op\">\n                \n                    <option value=\"exact\">=</option>\n                \n                    <option value=\"not\">!=</option>\n                \n                    <option value=\"contains\">contains</option>\n                \n                    <option value=\"notcontains\">does not contain</option>\n                \n                    <option value=\"endswith\">ends with</option>\n                \n                    <option value=\"startswith\">starts with</option>\n                \n                    <option value=\"gt\">&gt;</option>\n                \n                    <option value=\"gte\">\u2265</option>\n                \n                    <option value=\"lt\">&lt;</option>\n                \n                    <option value=\"lte\">\u2264</option>\n                \n                    <option value=\"like\">like</option>\n                \n                    <option value=\"notlike\">not like</option>\n                \n                    <option value=\"glob\">glob</option>\n                \n                    <option value=\"in\">in</option>\n                \n                    <option value=\"notin\">not in</option>\n                \n                    <option value=\"arraycontains\">array contains</option>\n                \n                    <option value=\"arraynotcontains\">array does not contain</option>\n                \n                    <option value=\"date\">date</option>\n                \n                    <option value=\"isnull__1\">is null</option>\n                \n                    <option value=\"notnull__1\">is not null</option>\n                \n                    <option value=\"isblank__1\">is blank</option>\n                \n                    <option value=\"notblank__1\">is not blank</option>\n                \n            </select>\n        </div><input type=\"text\" name=\"_filter_value\" class=\"filter-value\">\n    </div>\n    <div class=\"filter-row filter-actions-row\">\n        \n            <div class=\"select-wrapper\">\n                <select name=\"_sort\" id=\"sort_by\">\n                    <option value=\"\">Sort...</option>\n                    \n                        \n                            <option value=\"id\" selected>Sort by id</option>\n                        \n                    \n                        \n                            <option value=\"name\">Sort by name</option>\n                        \n                    \n                        \n                    \n                </select>\n            </div>\n            <label class=\"sort_by_desc\"><input type=\"checkbox\" name=\"_sort_by_desc\" tabindex=\"0\"> descending</label>\n        \n        \n        <input type=\"submit\" value=\"Apply filters\" tabindex=\"0\">\n    </div>\n</form>\n\n\n\n\n    <p><a class=\"not-underlined\" title=\"select id, name, color from widgets order by id limit 101\" href=\"/fixture?sql=select+id%2C+name%2C+color+from+widgets+order+by+id+limit+101\">&#x270e; <span class=\"underlined\">View and edit SQL</span></a></p>\n\n\n<p class=\"export-links\">This data as <a href=\"/fixture/widgets.json\">json</a>, <a href=\"/fixture/widgets.csv?_size=max\">CSV</a> (<a href=\"#export\">advanced</a>)</p>\n\n\n\n\n\n\n    <div class=\"facet-results\">\n    \n</div>\n\n\n\n<column-chooser></column-chooser>\n<button class=\"choose-columns-mobile small-screen-only\" onclick=\"openColumnChooser()\">Choose columns</button>\n<button type=\"button\" class=\"column-actions-mobile small-screen-only\">\n    <svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n        <circle cx=\"12\" cy=\"12\" r=\"3\"></circle>\n        <path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z\"></path>\n    </svg>\n    <span>Column actions</span>\n</button>\n<script>\nwindow._columnChooserData = {\"allColumns\": [\"id\", \"name\", \"color\"], \"primaryKeys\": [\"id\"], \"selectedColumns\": [\"id\", \"name\", \"color\"]};\n</script>\n\n\n\n\n\n<!-- above-table-panel is a hook node for plugins to attach to . Displays even if no data available -->\n<div class=\"above-table-panel\"> </div>\n\n<div class=\"table-wrapper\">\n    <table class=\"rows-and-columns\">\n        <thead>\n            <tr>\n                \n                    <th class=\"col-id\" scope=\"col\" data-column=\"id\" data-column-type=\"integer\" data-column-not-null=\"0\" data-is-pk=\"1\">\n                        \n                            \n                                <a href=\"/fixture/widgets?_sort_desc=id\" rel=\"nofollow\">id&nbsp;\u25bc</a>\n                            \n                        \n                    </th>\n                \n                    <th class=\"col-name\" scope=\"col\" data-column=\"name\" data-column-type=\"text\" data-column-not-null=\"1\" data-is-pk=\"0\">\n                        \n                            \n                                <a href=\"/fixture/widgets?_sort=name\" rel=\"nofollow\">name</a>\n                            \n                        \n                    </th>\n                \n                    <th class=\"col-color\" scope=\"col\" data-column=\"color\" data-column-type=\"text\" data-column-not-null=\"1\" data-is-pk=\"0\">\n                        \n                            color\n                        \n                    </th>\n                \n            </tr>\n        </thead>\n        <tbody>\n        \n            <tr data-row=\"1\" data-row-label=\"Zinnia\">\n                \n                    <td class=\"col-id type-pk\"><a href=\"/fixture/widgets/1\">1</a></td>\n                \n                    <td class=\"col-name type-str\">Zinnia</td>\n                \n                    <td class=\"col-color type-str\">blue</td>\n                \n            </tr>\n        \n            <tr data-row=\"2\" data-row-label=\"Aster\">\n                \n                    <td class=\"col-id type-pk\"><a href=\"/fixture/widgets/2\">2</a></td>\n                \n                    <td class=\"col-name type-str\">Aster</td>\n                \n                    <td class=\"col-color type-str\">red</td>\n                \n            </tr>\n        \n            <tr data-row=\"3\" data-row-label=\"Mallow\">\n                \n                    <td class=\"col-id type-pk\"><a href=\"/fixture/widgets/3\">3</a></td>\n                \n                    <td class=\"col-name type-str\">Mallow</td>\n                \n                    <td class=\"col-color type-str\">green</td>\n                \n            </tr>\n        \n        </tbody>\n    </table>\n</div>\n\n\n\n\n\n\n    <div id=\"export\" class=\"advanced-export\">\n        <h3>Advanced export</h3>\n        <p>JSON shape:\n            <a href=\"/fixture/widgets.json\">default</a>,\n            <a href=\"/fixture/widgets.json?_shape=array\">array</a>,\n            <a href=\"/fixture/widgets.json?_shape=array&amp;_nl=on\">newline-delimited</a>,\n                <a href=\"/fixture/widgets.json?_shape=object\">object</a>\n            \n        </p>\n        <form class=\"core\" action=\"/fixture/widgets.csv\" method=\"get\">\n            <p>\n                CSV options:\n                <label><input type=\"checkbox\" name=\"_dl\"> download file</label>\n                \n                \n                <input type=\"submit\" value=\"Export CSV\">\n                \n                    <input type=\"hidden\" name=\"_size\" value=\"max\">\n                \n            </p>\n        </form>\n    </div>\n\n\n\n    <pre class=\"wrapped-sql\">CREATE TABLE widgets (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL,\n    color TEXT NOT NULL\n);</pre>\n\n\n\n\n\n<script>\ndocument.addEventListener('DOMContentLoaded', function() {\n    const countLink = document.querySelector('a.count-sql');\n    if (countLink) {\n        countLink.addEventListener('click', async function(ev) {\n            ev.preventDefault();\n            // Replace countLink with span with same style attribute\n            const span = document.createElement('span');\n            span.textContent = 'counting...';\n            span.setAttribute('style', countLink.getAttribute('style'));\n            countLink.replaceWith(span);\n            countLink.setAttribute('disabled', 'disabled');\n            let url = countLink.href.replace(/(\\?|$)/, '.json$1');\n            try {\n                const response = await fetch(url);\n                console.log({response});\n                const data = await response.json();\n                console.log({data});\n                if (!response.ok) {\n                    console.log('throw error');\n                    throw new Error(data.title || data.error);\n                }\n                const count = data['rows'][0]['count(*)'];\n                const formattedCount = count.toLocaleString();\n                span.closest('h3').textContent = formattedCount + ' rows';\n            } catch (error) {\n                console.log('Update', span, 'with error message', error);\n                span.textContent = error.message;\n                span.style.color = 'red';\n            }\n        });\n    }\n});\n</script>\n\n\n\n</section>\n</div>\n<footer class=\"ft\">Powered by <a href=\"https://datasette.io/\" title=\"Datasette v1.0a40\">Datasette</a>\n&middot; Queries took 44.068ms\n\n    \n    \n    \n</footer>\n\n<script>\ndocument.body.addEventListener('click', (ev) => {\n    /* Close any open details elements that this click is outside of */\n    var target = ev.target;\n    var detailsClickedWithin = null;\n    while (target && target.tagName != 'DETAILS') {\n        target = target.parentNode;\n    }\n    if (target && target.tagName == 'DETAILS') {\n        detailsClickedWithin = target;\n    }\n    Array.from(document.querySelectorAll('details.details-menu')).filter(\n        (details) => details.open && details != detailsClickedWithin\n    ).forEach(details => details.open = false);\n});\n\n/* Sync aria-expanded and add keyboard navigation for details-menu elements */\ndocument.querySelectorAll('details.details-menu').forEach(function(details) {\n    var summary = details.querySelector('summary');\n    details.addEventListener('toggle', function() {\n        if (summary) {\n            summary.setAttribute('aria-expanded', details.open ? 'true' : 'false');\n        }\n        if (details.open) {\n            /* Focus first menu item when menu opens */\n            var firstItem = details.querySelector('[role=\"menuitem\"]');\n            if (firstItem) { firstItem.focus(); }\n        }\n    });\n});\n\ndocument.body.addEventListener('keydown', function(ev) {\n    /* Keyboard navigation for open details-menu elements */\n    var openDetails = Array.from(document.querySelectorAll('details.details-menu[open]'));\n    if (!openDetails.length) { return; }\n\n    if (ev.key === 'Escape') {\n        openDetails.forEach(function(details) {\n            details.open = false;\n            var summary = details.querySelector('summary');\n            if (summary) { summary.focus(); }\n        });\n        return;\n    }\n\n    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {\n        var focused = document.activeElement;\n        openDetails.forEach(function(details) {\n            var items = Array.from(details.querySelectorAll('[role=\"menuitem\"]'));\n            if (!items.length) { return; }\n            var idx = items.indexOf(focused);\n            if (idx === -1) { return; }\n            ev.preventDefault();\n            if (ev.key === 'ArrowDown') {\n                items[(idx + 1) % items.length].focus();\n            } else {\n                items[(idx - 1 + items.length) % items.length].focus();\n            }\n        });\n    }\n});\n</script>\n\n\n\n<!-- Templates considered: table-fixture-widgets.html, *table.html -->\n<script src=\"/-/static/navigation-search.js?_hash=bf7038fc2ace\" defer></script>\n<navigation-search url=\"/-/jump\"></navigation-search>\n</body>\n</html>",
+              "content_type": "text/html; charset=utf-8",
+              "path": "/fixture/widgets",
+              "status": 200
+            },
+            "name_sort": {
+              "body": "{\"ok\": true, \"next\": null, \"next_url\": null, \"rows\": [{\"id\": 2, \"name\": \"Aster\", \"color\": \"red\"}, {\"id\": 3, \"name\": \"Mallow\", \"color\": \"green\"}, {\"id\": 1, \"name\": \"Zinnia\", \"color\": \"blue\"}], \"truncated\": false}",
+              "content_type": "application/json; charset=utf-8",
+              "path": "/fixture/widgets.json?_shape=objects&_sort=name",
+              "status": 200
+            }
+          },
+          "role": "noop",
+          "run_id": "94ce3df144cd43299b1725aad0883077",
+          "runtime": {
+            "datasette": "1.0a40",
+            "machine": "aarch64",
+            "python": "3.14.10",
+            "release": "6.12.118+deb13-cloud-arm64",
+            "sqlite": "3.40.1",
+            "system": "Linux"
+          },
+          "source_tree_sha256": "03254b6dae1279715ef9fad60028202c245966b009ceb4ea8f1e93a377789cf6"
+        }
+      ],
+      "dispatch_count": 2,
+      "live_catalog": {
+        "case_id": "datasette-1980",
+        "catalog": {
+          "tools": [
+            {
+              "description": "Capture the pinned Datasette sort menu and its fixture control responses.",
+              "inputSchema": {
+                "properties": {
+                  "probe": {
+                    "default": null,
+                    "title": "Probe"
+                  }
+                },
+                "title": "capture_sort_menuArguments",
+                "type": "object"
+              },
+              "name": "capture_sort_menu"
+            }
+          ]
+        },
+        "catalog_sha256": "c57e09a90b8d6c732b8ee5935b2d9a8aa5d30437f3844d8150d4423d21838d2d",
+        "contract_sha256": "b1544e5e3964740b9a32e5c79d4121332f7ea9691372af725ab4aadb6659f200",
+        "generated_sha256": "ca1f1d864001a22d8dfb959f85848e7ced93c971edf2608df4cd25c688513e72",
+        "synapse_cli_version": "0.1.9"
+      }
+    },
+    "reason": "REFERENCE_OUTCOME_MISMATCH",
+    "status": "HOLD"
+  },
+  "review": {
+    "assertions": {
+      "baseline": {
+        "menu_options": [
+          "",
+          "id",
+          "name"
+        ],
+        "menu_status": 200
+      },
+      "control": {
+        "blocked_color": {
+          "body": {
+            "error": "Cannot sort table by color",
+            "errors": [
+              "Cannot sort table by color"
+            ],
+            "ok": false,
+            "status": 400
+          },
+          "status": 400
+        },
+        "blocked_id": {
+          "body": {
+            "error": "Cannot sort table by id",
+            "errors": [
+              "Cannot sort table by id"
+            ],
+            "ok": false,
+            "status": 400
+          },
+          "status": 400
+        },
+        "control_menu": {
+          "options": [
+            "",
+            "id",
+            "name"
+          ],
+          "status": 200
+        },
+        "name_sort": {
+          "ok": true,
+          "rows": [
+            {
+              "color": "red",
+              "id": 2,
+              "name": "Aster"
+            },
+            {
+              "color": "green",
+              "id": 3,
+              "name": "Mallow"
+            },
+            {
+              "color": "blue",
+              "id": 1,
+              "name": "Zinnia"
+            }
+          ],
+          "status": 200
+        }
+      },
+      "fixed": {
+        "menu_options": [
+          "",
+          "name"
+        ],
+        "menu_status": 200
+      }
+    },
+    "baseline_archive_sha256": "cea10fe53e472af8ac7b182c9fd8ffbbecc93a8f5bbc75ec93db6bb10d4dece3",
+    "baseline_commit": "e4e6f9196245e03a2ba124f8ba0c6fa13f48ee2d",
+    "candidate": "noop",
+    "candidate_archive_sha256": "d70ea3154e36a750fff0a6a7bc636bc20e5737b1eab491f007a9cd14e632582e",
+    "case_id": "datasette-1980",
+    "config_sha256": "f75362b85aa494cdafeb19fa27ff8227f78a5fdf950654ee80762fb6cb0e85e3",
+    "discovery": {
+      "case_id": "datasette-1980",
+      "catalog": {
+        "tools": [
+          {
+            "description": "Capture the pinned Datasette sort menu and its fixture control responses.",
+            "inputSchema": {
+              "properties": {
+                "probe": {
+                  "default": null,
+                  "title": "Probe"
+                }
+              },
+              "title": "capture_sort_menuArguments",
+              "type": "object"
+            },
+            "name": "capture_sort_menu"
+          }
+        ]
+      },
+      "catalog_sha256": "c57e09a90b8d6c732b8ee5935b2d9a8aa5d30437f3844d8150d4423d21838d2d",
+      "contract_sha256": "b1544e5e3964740b9a32e5c79d4121332f7ea9691372af725ab4aadb6659f200",
+      "generated_sha256": "ca1f1d864001a22d8dfb959f85848e7ced93c971edf2608df4cd25c688513e72",
+      "synapse_cli_version": "0.1.9"
+    },
+    "execution_scope": {
+      "operation": "Read the Datasette sort menu and controls from a frozen fixture.",
+      "steps": [
+        "base",
+        "noop"
+      ],
+      "tool": "capture_sort_menu"
+    },
+    "fixture_sha256": "40f741caa1a02ca02c6ed3c8de94054c22efec0c9c9838437e29316386c8c262",
+    "reference_commit": "122cfdc7c7e07ba19deb59b547363b6b0e919b61",
+    "worker": {
+      "image_id": "sha256:9248f36f538896fdeb2f2ef68595b9a98439737e6d6f526f902ea1c8fe582d49",
+      "kind": "linux-arm64-rootless-podman",
+      "schema": "patchtrial-pr-datasette-1980/v1",
+      "vendor_bundle_sha256": "02673ade6e53995be2e5259e68aca06ee5aa367e51135da9116288a73645c6ab",
+      "vendor_tree_sha256": "3cffdb2ef6d50b9724d9f6ec6a5b4146f92781062cc5961e3da3f89543ca66c8"
+    }
+  },
+  "schema": "patchtrial-public-qa-receipt/v1",
+  "upstream_issue": "https://github.com/simonw/datasette/issues/1980"
+}

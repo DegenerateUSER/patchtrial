@@ -1,0 +1,165 @@
+{
+  "case": "datasette-1980",
+  "control": "stale",
+  "origin_receipt_sha256": "29b05bf5d7b4f892fa5c76de344941bac5514b2d67fa4538ef07217d3ab360c0",
+  "result": {
+    "checks": {
+      "approved_catalog_matches": false,
+      "generated_tool_called": false
+    },
+    "evidence": {
+      "call": null,
+      "captures": [],
+      "dispatch_count": 0,
+      "live_catalog": {
+        "case_id": "datasette-1980",
+        "catalog": {
+          "tools": [
+            {
+              "description": "Capture the pinned Datasette sort menu and its fixture control responses. Uses the pinned readback fixture.",
+              "inputSchema": {
+                "properties": {
+                  "probe": {
+                    "default": null,
+                    "title": "Probe"
+                  }
+                },
+                "title": "capture_sort_menuArguments",
+                "type": "object"
+              },
+              "name": "capture_sort_menu"
+            }
+          ]
+        },
+        "catalog_sha256": "578bb975b53b607ca4c793807f4f2abd9ea95b2f713190b288e20111b3af32b0",
+        "contract_sha256": "adda343cc1afa4ffdea121878e55f2b997a4865897ddaf64565d10d7448ad26d",
+        "generated_sha256": "0d4fff629449cef8abccdff2fc2812b6c91fa060bd00214c6b7d7ecb3d94e7b1",
+        "synapse_cli_version": "0.1.9"
+      }
+    },
+    "reason": "STALE_SYNAPSE_CATALOG",
+    "status": "HOLD"
+  },
+  "review": {
+    "assertions": {
+      "baseline": {
+        "menu_options": [
+          "",
+          "id",
+          "name"
+        ],
+        "menu_status": 200
+      },
+      "control": {
+        "blocked_color": {
+          "body": {
+            "error": "Cannot sort table by color",
+            "errors": [
+              "Cannot sort table by color"
+            ],
+            "ok": false,
+            "status": 400
+          },
+          "status": 400
+        },
+        "blocked_id": {
+          "body": {
+            "error": "Cannot sort table by id",
+            "errors": [
+              "Cannot sort table by id"
+            ],
+            "ok": false,
+            "status": 400
+          },
+          "status": 400
+        },
+        "control_menu": {
+          "options": [
+            "",
+            "id",
+            "name"
+          ],
+          "status": 200
+        },
+        "name_sort": {
+          "ok": true,
+          "rows": [
+            {
+              "color": "red",
+              "id": 2,
+              "name": "Aster"
+            },
+            {
+              "color": "green",
+              "id": 3,
+              "name": "Mallow"
+            },
+            {
+              "color": "blue",
+              "id": 1,
+              "name": "Zinnia"
+            }
+          ],
+          "status": 200
+        }
+      },
+      "fixed": {
+        "menu_options": [
+          "",
+          "name"
+        ],
+        "menu_status": 200
+      }
+    },
+    "baseline_archive_sha256": "cea10fe53e472af8ac7b182c9fd8ffbbecc93a8f5bbc75ec93db6bb10d4dece3",
+    "baseline_commit": "e4e6f9196245e03a2ba124f8ba0c6fa13f48ee2d",
+    "candidate": "fix",
+    "candidate_archive_sha256": "ee71477870c14075fd4bec31bf0e5ba7b2bfb7e6a4e6192b8a813e9898fcdeba",
+    "case_id": "datasette-1980",
+    "config_sha256": "f75362b85aa494cdafeb19fa27ff8227f78a5fdf950654ee80762fb6cb0e85e3",
+    "discovery": {
+      "case_id": "datasette-1980",
+      "catalog": {
+        "tools": [
+          {
+            "description": "Capture the pinned Datasette sort menu and its fixture control responses.",
+            "inputSchema": {
+              "properties": {
+                "probe": {
+                  "default": null,
+                  "title": "Probe"
+                }
+              },
+              "title": "capture_sort_menuArguments",
+              "type": "object"
+            },
+            "name": "capture_sort_menu"
+          }
+        ]
+      },
+      "catalog_sha256": "c57e09a90b8d6c732b8ee5935b2d9a8aa5d30437f3844d8150d4423d21838d2d",
+      "contract_sha256": "b1544e5e3964740b9a32e5c79d4121332f7ea9691372af725ab4aadb6659f200",
+      "generated_sha256": "ca1f1d864001a22d8dfb959f85848e7ced93c971edf2608df4cd25c688513e72",
+      "synapse_cli_version": "0.1.9"
+    },
+    "execution_scope": {
+      "operation": "Read the Datasette sort menu and controls from a frozen fixture.",
+      "steps": [
+        "base",
+        "fix"
+      ],
+      "tool": "capture_sort_menu"
+    },
+    "fixture_sha256": "40f741caa1a02ca02c6ed3c8de94054c22efec0c9c9838437e29316386c8c262",
+    "reference_commit": "5c9aa3e52ae39454033d9a41bf5e244a26cced9e",
+    "worker": {
+      "image_id": "sha256:9248f36f538896fdeb2f2ef68595b9a98439737e6d6f526f902ea1c8fe582d49",
+      "kind": "linux-arm64-rootless-podman",
+      "schema": "patchtrial-pr-datasette-1980/v1",
+      "vendor_bundle_sha256": "02673ade6e53995be2e5259e68aca06ee5aa367e51135da9116288a73645c6ab",
+      "vendor_tree_sha256": "3cffdb2ef6d50b9724d9f6ec6a5b4146f92781062cc5961e3da3f89543ca66c8"
+    }
+  },
+  "schema": "patchtrial-public-qa-receipt/v1",
+  "upstream_issue": "https://github.com/simonw/datasette/issues/1980"
+}

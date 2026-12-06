@@ -1,0 +1,692 @@
+{
+  "case": "kanboard-5376",
+  "control": "fix",
+  "origin_receipt_sha256": "094b848b585cc626ab6d878e4fd7863235d5e5f9d0643302069d2b3e11a9bca2",
+  "result": {
+    "checks": {
+      "approved_catalog_matches": true,
+      "baseline_control_matches": true,
+      "baseline_reproduces": true,
+      "generated_tool_called": true,
+      "provenance_matches": true,
+      "reference_control_matches": true,
+      "reference_matches": true
+    },
+    "comparison": {
+      "baseline_commit": "86a7fff9d484f65f1620888ae51da7b27a168b03",
+      "builds": {
+        "baseline": {
+          "commit": "86a7fff9d484f65f1620888ae51da7b27a168b03",
+          "control": {
+            "integrity": "ok",
+            "rules": [
+              [
+                1,
+                1,
+                "task.move.column",
+                "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+                "column_id",
+                "2"
+              ],
+              [
+                1,
+                1,
+                "task.move.column",
+                "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+                "subtask",
+                "Automatic timer"
+              ]
+            ],
+            "unrelated_task": [
+              2,
+              1,
+              1,
+              1,
+              "Unrelated estimate",
+              9
+            ]
+          },
+          "outcome": {
+            "moved_task": [
+              1,
+              1,
+              2,
+              1,
+              "Track migration",
+              0
+            ],
+            "subtasks": [
+              [
+                1,
+                1,
+                1,
+                "Automatic timer",
+                1,
+                0
+              ]
+            ],
+            "timers": [
+              [
+                1,
+                1,
+                1,
+                1,
+                1
+              ]
+            ]
+          },
+          "seed_sha256": "1b5cc7778cd03f336a90d514b3ef54778d32adb85cffed60ad0cb8631225e85d"
+        },
+        "reference": {
+          "commit": "63bd9f1bb6e9b460e189592c80f014d5ea772217",
+          "control": {
+            "integrity": "ok",
+            "rules": [
+              [
+                1,
+                1,
+                "task.move.column",
+                "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+                "column_id",
+                "2"
+              ],
+              [
+                1,
+                1,
+                "task.move.column",
+                "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+                "subtask",
+                "Automatic timer"
+              ]
+            ],
+            "unrelated_task": [
+              2,
+              1,
+              1,
+              1,
+              "Unrelated estimate",
+              9
+            ]
+          },
+          "outcome": {
+            "moved_task": [
+              1,
+              1,
+              2,
+              1,
+              "Track migration",
+              5
+            ],
+            "subtasks": [
+              [
+                1,
+                1,
+                1,
+                "Automatic timer",
+                1,
+                0
+              ]
+            ],
+            "timers": [
+              [
+                1,
+                1,
+                1,
+                1,
+                1
+              ]
+            ]
+          },
+          "seed_sha256": "1b5cc7778cd03f336a90d514b3ef54778d32adb85cffed60ad0cb8631225e85d"
+        }
+      },
+      "case_id": "kanboard-5376",
+      "expectations": {
+        "baseline": {
+          "moved_task": [
+            1,
+            1,
+            2,
+            1,
+            "Track migration",
+            0
+          ],
+          "subtasks": [
+            [
+              1,
+              1,
+              1,
+              "Automatic timer",
+              1,
+              0
+            ]
+          ],
+          "timers": [
+            [
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          ]
+        },
+        "control": {
+          "integrity": "ok",
+          "rules": [
+            [
+              1,
+              1,
+              "task.move.column",
+              "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+              "column_id",
+              "2"
+            ],
+            [
+              1,
+              1,
+              "task.move.column",
+              "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+              "subtask",
+              "Automatic timer"
+            ]
+          ],
+          "unrelated_task": [
+            2,
+            1,
+            1,
+            1,
+            "Unrelated estimate",
+            9
+          ]
+        },
+        "fixed": {
+          "moved_task": [
+            1,
+            1,
+            2,
+            1,
+            "Track migration",
+            5
+          ],
+          "subtasks": [
+            [
+              1,
+              1,
+              1,
+              "Automatic timer",
+              1,
+              0
+            ]
+          ],
+          "timers": [
+            [
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          ]
+        }
+      },
+      "reference_commit": "63bd9f1bb6e9b460e189592c80f014d5ea772217",
+      "schema": "patchtrial-functional-comparison/v1",
+      "seed_sha256": "1b5cc7778cd03f336a90d514b3ef54778d32adb85cffed60ad0cb8631225e85d"
+    },
+    "evidence": {
+      "call": {
+        "app": {
+          "body": {
+            "app_dispatch_count": 2,
+            "observations_sha256": "cf31ee53075b15358bae3e37b9241ab5ce663a5a012452182990aed1c9262a5e"
+          },
+          "method": "POST",
+          "path": "/fixture/move-task",
+          "status": 200
+        },
+        "arguments": {
+          "column_id": 2,
+          "task_id": 1
+        },
+        "bridge_http": 200,
+        "catalog_sha256": "b39d75017c66341ce27aa5c901eae55b32bb84548d337dc77da2bbab61e0f870",
+        "duration_ms": 5306,
+        "tool": "move_task_and_capture_estimate"
+      },
+      "captures": [
+        {
+          "after_sql": {
+            "raw": "{\"integrity\":\"ok\",\"tasks\":[[1,1,2,1,\"Track migration\",0],[2,1,1,1,\"Unrelated estimate\",9]],\"subtasks\":[[1,1,1,\"Automatic timer\",1,0]],\"timers\":[[1,1,1,1,1]],\"rules\":[[1,1,\"task.move.column\",\"\\\\Kanboard\\\\Action\\\\SubtaskTimerMoveTaskColumn\",\"column_id\",\"2\"],[1,1,\"task.move.column\",\"\\\\Kanboard\\\\Action\\\\SubtaskTimerMoveTaskColumn\",\"subtask\",\"Automatic timer\"]]}\n",
+            "state": {
+              "integrity": "ok",
+              "rules": [
+                [
+                  1,
+                  1,
+                  "task.move.column",
+                  "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+                  "column_id",
+                  "2"
+                ],
+                [
+                  1,
+                  1,
+                  "task.move.column",
+                  "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+                  "subtask",
+                  "Automatic timer"
+                ]
+              ],
+              "subtasks": [
+                [
+                  1,
+                  1,
+                  1,
+                  "Automatic timer",
+                  1,
+                  0
+                ]
+              ],
+              "tasks": [
+                [
+                  1,
+                  1,
+                  2,
+                  1,
+                  "Track migration",
+                  0
+                ],
+                [
+                  2,
+                  1,
+                  1,
+                  1,
+                  "Unrelated estimate",
+                  9
+                ]
+              ],
+              "timers": [
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              ]
+            }
+          },
+          "archive_sha256": "8bbc99e071ef25a62134efcb782a8c1e857bf42a0d277fd08037208911247e50",
+          "before_sql": {
+            "raw": "{\"integrity\":\"ok\",\"tasks\":[[1,1,1,1,\"Track migration\",5],[2,1,1,1,\"Unrelated estimate\",9]],\"subtasks\":[],\"timers\":[],\"rules\":[[1,1,\"task.move.column\",\"\\\\Kanboard\\\\Action\\\\SubtaskTimerMoveTaskColumn\",\"column_id\",\"2\"],[1,1,\"task.move.column\",\"\\\\Kanboard\\\\Action\\\\SubtaskTimerMoveTaskColumn\",\"subtask\",\"Automatic timer\"]]}\n",
+            "state": {
+              "integrity": "ok",
+              "rules": [
+                [
+                  1,
+                  1,
+                  "task.move.column",
+                  "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+                  "column_id",
+                  "2"
+                ],
+                [
+                  1,
+                  1,
+                  "task.move.column",
+                  "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+                  "subtask",
+                  "Automatic timer"
+                ]
+              ],
+              "subtasks": [],
+              "tasks": [
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  "Track migration",
+                  5
+                ],
+                [
+                  2,
+                  1,
+                  1,
+                  1,
+                  "Unrelated estimate",
+                  9
+                ]
+              ],
+              "timers": []
+            }
+          },
+          "commit": "86a7fff9d484f65f1620888ae51da7b27a168b03",
+          "fixture_inputs": {
+            "kanboard-5376.php": "610c5e39545ac3fce1f58a79f452e037468dee6fff1b8615fc0b90186cd1ddd4",
+            "kanboard-5376.sql": "4671ea232e49ac93225f44d5eb54fc9921cca687a909e44abdf37d11b8c895e2"
+          },
+          "php": {
+            "exit_code": 0,
+            "stdout": "{\"moved\":true,\"task_id\":1,\"column_id\":2,\"time_estimated\":0}\n",
+            "stdout_sha256": "15fdd79cb401cb2c26f783bacace410820a6e82549df9eb63a2a92c1d99fcc22",
+            "transport": "rootless-podman-php-cli"
+          },
+          "process_id": 11354,
+          "role": "base",
+          "run_id": "ff8aca9d6c9e498298de30ec0f4f61dd",
+          "seed_sha256": "1b5cc7778cd03f336a90d514b3ef54778d32adb85cffed60ad0cb8631225e85d",
+          "source_tree_sha256": "dad6b4956fb17a82bff436bdd45518696dce2de6ed574fc7c069c9fc88fba8f5"
+        },
+        {
+          "after_sql": {
+            "raw": "{\"integrity\":\"ok\",\"tasks\":[[1,1,2,1,\"Track migration\",5],[2,1,1,1,\"Unrelated estimate\",9]],\"subtasks\":[[1,1,1,\"Automatic timer\",1,0]],\"timers\":[[1,1,1,1,1]],\"rules\":[[1,1,\"task.move.column\",\"\\\\Kanboard\\\\Action\\\\SubtaskTimerMoveTaskColumn\",\"column_id\",\"2\"],[1,1,\"task.move.column\",\"\\\\Kanboard\\\\Action\\\\SubtaskTimerMoveTaskColumn\",\"subtask\",\"Automatic timer\"]]}\n",
+            "state": {
+              "integrity": "ok",
+              "rules": [
+                [
+                  1,
+                  1,
+                  "task.move.column",
+                  "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+                  "column_id",
+                  "2"
+                ],
+                [
+                  1,
+                  1,
+                  "task.move.column",
+                  "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+                  "subtask",
+                  "Automatic timer"
+                ]
+              ],
+              "subtasks": [
+                [
+                  1,
+                  1,
+                  1,
+                  "Automatic timer",
+                  1,
+                  0
+                ]
+              ],
+              "tasks": [
+                [
+                  1,
+                  1,
+                  2,
+                  1,
+                  "Track migration",
+                  5
+                ],
+                [
+                  2,
+                  1,
+                  1,
+                  1,
+                  "Unrelated estimate",
+                  9
+                ]
+              ],
+              "timers": [
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              ]
+            }
+          },
+          "archive_sha256": "a2892fef4798cabed85ba9361145ba070ce287457acecc0d05056c71304c3fff",
+          "before_sql": {
+            "raw": "{\"integrity\":\"ok\",\"tasks\":[[1,1,1,1,\"Track migration\",5],[2,1,1,1,\"Unrelated estimate\",9]],\"subtasks\":[],\"timers\":[],\"rules\":[[1,1,\"task.move.column\",\"\\\\Kanboard\\\\Action\\\\SubtaskTimerMoveTaskColumn\",\"column_id\",\"2\"],[1,1,\"task.move.column\",\"\\\\Kanboard\\\\Action\\\\SubtaskTimerMoveTaskColumn\",\"subtask\",\"Automatic timer\"]]}\n",
+            "state": {
+              "integrity": "ok",
+              "rules": [
+                [
+                  1,
+                  1,
+                  "task.move.column",
+                  "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+                  "column_id",
+                  "2"
+                ],
+                [
+                  1,
+                  1,
+                  "task.move.column",
+                  "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+                  "subtask",
+                  "Automatic timer"
+                ]
+              ],
+              "subtasks": [],
+              "tasks": [
+                [
+                  1,
+                  1,
+                  1,
+                  1,
+                  "Track migration",
+                  5
+                ],
+                [
+                  2,
+                  1,
+                  1,
+                  1,
+                  "Unrelated estimate",
+                  9
+                ]
+              ],
+              "timers": []
+            }
+          },
+          "commit": "63bd9f1bb6e9b460e189592c80f014d5ea772217",
+          "fixture_inputs": {
+            "kanboard-5376.php": "610c5e39545ac3fce1f58a79f452e037468dee6fff1b8615fc0b90186cd1ddd4",
+            "kanboard-5376.sql": "4671ea232e49ac93225f44d5eb54fc9921cca687a909e44abdf37d11b8c895e2"
+          },
+          "php": {
+            "exit_code": 0,
+            "stdout": "{\"moved\":true,\"task_id\":1,\"column_id\":2,\"time_estimated\":5}\n",
+            "stdout_sha256": "c1e0c9e86b79c120643544308bfdfd7cb8373d5a9cfe7d0dbe851e7ed4128df8",
+            "transport": "rootless-podman-php-cli"
+          },
+          "process_id": 11545,
+          "role": "fix",
+          "run_id": "c7d8fb36b7934c1ca1732ac0a359d20d",
+          "seed_sha256": "1b5cc7778cd03f336a90d514b3ef54778d32adb85cffed60ad0cb8631225e85d",
+          "source_tree_sha256": "421a55c7b0c860e6fc4bc05eb8fbd1289620699f05c3c5dbcc0931ef06c3f928"
+        }
+      ],
+      "dispatch_count": 2,
+      "live_catalog": {
+        "case_id": "kanboard-5376",
+        "catalog": {
+          "tools": [
+            {
+              "description": "Move the approved task in a disposable Kanboard fixture and capture its estimate.",
+              "inputSchema": {
+                "properties": {
+                  "column_id": {
+                    "default": null,
+                    "title": "Column Id"
+                  },
+                  "task_id": {
+                    "default": null,
+                    "title": "Task Id"
+                  }
+                },
+                "title": "move_task_and_capture_estimateArguments",
+                "type": "object"
+              },
+              "name": "move_task_and_capture_estimate"
+            }
+          ]
+        },
+        "catalog_sha256": "b39d75017c66341ce27aa5c901eae55b32bb84548d337dc77da2bbab61e0f870",
+        "contract_sha256": "fe6ca8f8adca338650a2091c6fe20bf85935fd7fac1112020f189e7329251b74",
+        "generated_sha256": "b10299dc230035be51dfebb4bf9ae8ee13b1206e8da14597d5a40f128c413f95",
+        "synapse_cli_version": "0.1.9"
+      }
+    },
+    "reason": "REFERENCE_RESTORED_EXPECTED_OUTCOME",
+    "status": "VERIFIED"
+  },
+  "review": {
+    "assertions": {
+      "baseline": {
+        "moved_task": [
+          1,
+          1,
+          2,
+          1,
+          "Track migration",
+          0
+        ],
+        "subtasks": [
+          [
+            1,
+            1,
+            1,
+            "Automatic timer",
+            1,
+            0
+          ]
+        ],
+        "timers": [
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        ]
+      },
+      "control": {
+        "integrity": "ok",
+        "rules": [
+          [
+            1,
+            1,
+            "task.move.column",
+            "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+            "column_id",
+            "2"
+          ],
+          [
+            1,
+            1,
+            "task.move.column",
+            "\\Kanboard\\Action\\SubtaskTimerMoveTaskColumn",
+            "subtask",
+            "Automatic timer"
+          ]
+        ],
+        "unrelated_task": [
+          2,
+          1,
+          1,
+          1,
+          "Unrelated estimate",
+          9
+        ]
+      },
+      "fixed": {
+        "moved_task": [
+          1,
+          1,
+          2,
+          1,
+          "Track migration",
+          5
+        ],
+        "subtasks": [
+          [
+            1,
+            1,
+            1,
+            "Automatic timer",
+            1,
+            0
+          ]
+        ],
+        "timers": [
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    "baseline_archive_sha256": "8bbc99e071ef25a62134efcb782a8c1e857bf42a0d277fd08037208911247e50",
+    "baseline_commit": "86a7fff9d484f65f1620888ae51da7b27a168b03",
+    "candidate": "fix",
+    "candidate_archive_sha256": "a2892fef4798cabed85ba9361145ba070ce287457acecc0d05056c71304c3fff",
+    "case_id": "kanboard-5376",
+    "discovery": {
+      "case_id": "kanboard-5376",
+      "catalog": {
+        "tools": [
+          {
+            "description": "Move the approved task in a disposable Kanboard fixture and capture its estimate.",
+            "inputSchema": {
+              "properties": {
+                "column_id": {
+                  "default": null,
+                  "title": "Column Id"
+                },
+                "task_id": {
+                  "default": null,
+                  "title": "Task Id"
+                }
+              },
+              "title": "move_task_and_capture_estimateArguments",
+              "type": "object"
+            },
+            "name": "move_task_and_capture_estimate"
+          }
+        ]
+      },
+      "catalog_sha256": "b39d75017c66341ce27aa5c901eae55b32bb84548d337dc77da2bbab61e0f870",
+      "contract_sha256": "fe6ca8f8adca338650a2091c6fe20bf85935fd7fac1112020f189e7329251b74",
+      "generated_sha256": "b10299dc230035be51dfebb4bf9ae8ee13b1206e8da14597d5a40f128c413f95",
+      "synapse_cli_version": "0.1.9"
+    },
+    "execution_scope": {
+      "arguments": {
+        "column_id": 2,
+        "task_id": 1
+      },
+      "operation": "Move task 1 to column 2 in each local copy and check its saved estimate.",
+      "steps": [
+        "base",
+        "fix"
+      ],
+      "tool": "move_task_and_capture_estimate"
+    },
+    "fixture_inputs": {
+      "kanboard-5376.php": "610c5e39545ac3fce1f58a79f452e037468dee6fff1b8615fc0b90186cd1ddd4",
+      "kanboard-5376.sql": "4671ea232e49ac93225f44d5eb54fc9921cca687a909e44abdf37d11b8c895e2"
+    },
+    "reference_commit": "63bd9f1bb6e9b460e189592c80f014d5ea772217",
+    "worker": {
+      "image_id": "sha256:9248f36f538896fdeb2f2ef68595b9a98439737e6d6f526f902ea1c8fe582d49",
+      "kind": "linux-arm64-rootless-podman",
+      "schema": "patchtrial-pr-kanboard-5376/v1",
+      "vendor_bundle_sha256": "02673ade6e53995be2e5259e68aca06ee5aa367e51135da9116288a73645c6ab",
+      "vendor_tree_sha256": "3cffdb2ef6d50b9724d9f6ec6a5b4146f92781062cc5961e3da3f89543ca66c8"
+    }
+  },
+  "schema": "patchtrial-public-qa-receipt/v1",
+  "upstream_issue": "https://github.com/kanboard/kanboard/issues/5376"
+}

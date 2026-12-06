@@ -1,0 +1,64 @@
+{
+  "receipts": [
+    {
+      "case": "datasette-1980",
+      "control": "fix",
+      "verdict": "VERIFIED",
+      "reason": "REFERENCE_RESTORED_EXPECTED_OUTCOME",
+      "app_dispatches": 2,
+      "sha256": "d90d82b4b95d5a846b6423cbb1d761657fe63ab8b7a7baf5908e282bc5773cdb",
+      "file": "datasette-fix-receipt.json",
+      "upstream_issue": "https://github.com/simonw/datasette/issues/1980"
+    },
+    {
+      "case": "datasette-1980",
+      "control": "noop",
+      "verdict": "HOLD",
+      "reason": "REFERENCE_OUTCOME_MISMATCH",
+      "app_dispatches": 2,
+      "sha256": "d6b57498fa337decd47df1b4a9df8bb4404c431910dd7caf3738f6390860a214",
+      "file": "datasette-noop-receipt.json",
+      "upstream_issue": "https://github.com/simonw/datasette/issues/1980"
+    },
+    {
+      "case": "datasette-1980",
+      "control": "stale",
+      "verdict": "HOLD",
+      "reason": "STALE_SYNAPSE_CATALOG",
+      "app_dispatches": 0,
+      "sha256": "7b6ff87921545e4611c359545c463d1317ae550db8ab2c5912056f81d49f0a85",
+      "file": "datasette-stale-receipt.json",
+      "upstream_issue": "https://github.com/simonw/datasette/issues/1980"
+    },
+    {
+      "case": "kanboard-5376",
+      "control": "fix",
+      "verdict": "VERIFIED",
+      "reason": "REFERENCE_RESTORED_EXPECTED_OUTCOME",
+      "app_dispatches": 2,
+      "sha256": "8fbec99b48ea39456da46789669d00a4ab4b18f56f6a0f4db2f1aa233fad328f",
+      "file": "kanboard-fix-receipt.json",
+      "upstream_issue": "https://github.com/kanboard/kanboard/issues/5376"
+    },
+    {
+      "case": "kanboard-5376",
+      "control": "noop",
+      "verdict": "HOLD",
+      "reason": "REFERENCE_OUTCOME_MISMATCH",
+      "app_dispatches": 2,
+      "sha256": "67e0ccc537faf9261cf77be3d6c838c45f73cd0fc279a136bf415417c019d028",
+      "file": "kanboard-noop-receipt.json",
+      "upstream_issue": "https://github.com/kanboard/kanboard/issues/5376"
+    },
+    {
+      "case": "kanboard-5376",
+      "control": "stale",
+      "verdict": "HOLD",
+      "reason": "STALE_SYNAPSE_CATALOG",
+      "app_dispatches": 0,
+      "sha256": "1d2b68328875252a12107876604904f751f8f481f37411a98bcf993b497c3667",
+      "file": "kanboard-stale-receipt.json",
+      "upstream_issue": "https://github.com/kanboard/kanboard/issues/5376"
+    }
+  ]
+}
