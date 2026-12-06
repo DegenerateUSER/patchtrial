@@ -27,7 +27,9 @@ from .team_config import KANBOARD_CASE_ID
 
 
 SYNAPSE_VERSION = "0.1.9"
-TOOLS = {"datasette-1980": "capture_sort_menu", KANBOARD_CASE_ID: KANBOARD_TOOL}
+HELDOUT_CASE = "datasette-512"
+TOOLS = {"datasette-1980": "capture_sort_menu", KANBOARD_CASE_ID: KANBOARD_TOOL,
+         HELDOUT_CASE: "capture_about_footer"}
 HEX256 = re.compile(r"[0-9a-f]{64}\Z")
 MAX_CATALOG_BYTES = 16_384
 IDENTITY_FIELDS = ("case_id", "contract_sha256", "generated_sha256")
@@ -66,6 +68,15 @@ REVISION_B = {
         generated_sha256="b90c38d1b52dc65dfd0d51432b23bcf9b1b5c36cb4382f07b61a56e3f7d08dcf"),
 }
 
+# The macOS-only held-out selector never changes the Linux worker's allowlist.
+HELDOUT_A = Surface(CONTRACTS / "datasette_512.py",
+    "8931ba7d338f8d60ce1df6e2b841a673e7e19b6eb71c2579c7f6cf632c230b82",
+    "4289769822101288071c9967ae49b4cb4b45d2980e6693ffafd0c982d384bd1e",
+    "patchtrial-datasette-512", "POST /replay/{probe}", "/replay/about-footer", (("probe", "about-footer"),))
+HELDOUT_B = replace(HELDOUT_A, source=CONTRACTS / "datasette_512_b.py",
+    contract_sha256="101102a5deeabc317c3efd70b828819d2107a81e646bb028554e5c852ed38152",
+    generated_sha256="90a3e54e6ef2f0a8416503b5810b49240018ff84e3331bc77f579c0a78f5f925")
+
 
 class CatalogError(ValueError):
     """Do not dispatch a PR replay without matching approved discovery."""
@@ -88,7 +99,8 @@ class InvocationError(RuntimeError):
 def selected_surface(case_id, selector=None):
     """Read one owner-only atomic revision selection; only built-in pins are selectable."""
     try:
-        surface = SURFACES[case_id]
+        is_heldout = case_id == HELDOUT_CASE
+        surface = HELDOUT_A if is_heldout else SURFACES[case_id]
         if selector is None:
             return surface
         parent = selector.parent.lstat()
@@ -103,9 +115,12 @@ def selected_surface(case_id, selector=None):
         if len(raw) != meta.st_size:
             raise ValueError("Selector changed during read")
         plan = json.loads(raw, object_pairs_hook=parse_json_map)
-        if type(plan) is not dict or plan.keys() != SURFACES.keys() or any(value not in ("A", "B") for value in plan.values()):
+        keys = {HELDOUT_CASE} if is_heldout else set(SURFACES)
+        if type(plan) is not dict or plan.keys() != keys or any(value not in ("A", "B") for value in plan.values()):
             raise ValueError("Choose one reviewed revision per case")
-        return REVISION_B[case_id] if plan[case_id] == "B" else surface
+        if plan[case_id] == "B":
+            return HELDOUT_B if is_heldout else REVISION_B[case_id]
+        return surface
     except (KeyError, OSError, TypeError, UnicodeError, ValueError) as exc:
         raise DiscoveryUnavailable("Reviewed Synapse surface or catalog selector unavailable") from exc
 
@@ -178,15 +193,16 @@ class ReviewedSynapse:
     """Fresh vendor Auto discovery in a private staging dir; no unkeyed cache or alternate transport."""
 
     def __init__(self, executable: Path | None, scratch: Path, *, worker=None, vendor: Path | None = None,
-                 selector: Path | None = None):
+                 selector: Path | None = None, heldout_selector: Path | None = None):
         self.executable = executable
         self.scratch = scratch
         self.worker = worker
         self.vendor = vendor
         self.selector = selector
+        self.heldout_selector = heldout_selector
 
     def readiness_reason(self, case_id):
-        if case_id not in SURFACES:
+        if case_id not in SURFACES and (case_id != HELDOUT_CASE or self.worker is not None):
             return "NO_APPROVED_SYNAPSE_SURFACE"
         if self.worker is not None:
             if self.vendor is None or not self.vendor.is_dir():
@@ -199,7 +215,7 @@ class ReviewedSynapse:
         return None
 
     def _surface(self, case_id):
-        return selected_surface(case_id, self.selector)
+        return selected_surface(case_id, self.heldout_selector if case_id == HELDOUT_CASE else self.selector)
 
     def _build(self, case_id, surface, runtime):
         try:

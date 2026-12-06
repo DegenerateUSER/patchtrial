@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@2ndbrainlabs-ai/synapse-cli": "0.1.9"
+  }
+}

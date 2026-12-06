@@ -3,11 +3,20 @@
 ## Vibe-a-thon judging
 
 - [Open the judge walkthrough (no sign-in)](https://degenerateuser.github.io/patchtrial/judge/)
+- [Reproduce the Synapse PR review from a clean clone](#reproduce-the-reviewed-pr-flow-from-a-clean-clone)
 - [Pitch deck (PDF)](docs/judging/patchtrial-pitch.pdf)
 - [70-second recorded demo (MP4)](https://raw.githubusercontent.com/DegenerateUSER/patchtrial/main/docs/judging/patchtrial-demo.mp4)
 - [Source snapshot at submission](https://github.com/DegenerateUSER/patchtrial/tree/120b28664de489bb5f03a0890db5392bff7383f6)
 
-The walkthrough shows the recorded Kanboard receipt and a rejected comparator control. In separate live QA, Kanboard #5376 and Datasette #1681 each went from a GitHub issue through named browser approval to a verified receipt in rootless Podman. Both receipts passed seven checks and matched their original downloads after restart.
+The [Linux QA results](https://degenerateuser.github.io/patchtrial/judge/#synapse-qa) include six downloadable receipts for Datasette #1980 and Kanboard #5376. Separately, the clean-clone Apple Silicon CLI quickstart covers the held-out [Datasette #512 / PR #2985](https://github.com/simonw/datasette/pull/2985).
+
+| Held-out trial | Verdict | App dispatches |
+| --- | --- | ---: |
+| Upstream fix | VERIFIED | 2 |
+| Same-tree no-op | HOLD · original behavior reproduced | 2 |
+| Stale Synapse catalog | HOLD · catalog mismatch | 0 |
+
+Earlier Linux QA also verified Datasette #1681 and Kanboard #5376 through named browser approval. Both saved receipts matched their original downloads after restart.
 
 The deck, recording and current `main` are available for the December 6 follow-up. The link above preserves the original source snapshot.
 
@@ -149,6 +158,45 @@ uv run --no-project --python 3.14 --with-requirements requirements.txt python -m
 ```
 
 The command pins Synapse CLI `0.1.9`, selects only those two routes, and uses plain local Auto (without Smart Names or an LLM call). The generated Python is included for the reproducible demo. See [FINDINGS.md](FINDINGS.md) for the separate discovery probe and its limitations.
+
+### Reproduce the reviewed PR flow from a clean clone
+
+Use a native Apple Silicon Mac with Homebrew `node` (and npm), `uv`, and `python@3.14`, plus Apple Git and `sandbox-exec`. Kanboard alone also needs Homebrew PHP with PDO SQLite at `/opt/homebrew/bin/php`. The first setup uses public npm, PyPI and GitHub; it needs no GitHub App, model, secrets, or private QA artifacts. Run this from a trusted checkout containing this quickstart:
+
+```sh
+/opt/homebrew/bin/python3.14 scripts/bootstrap-synapse-review.py .replay/clean
+runtime="$PWD/.replay/clean"
+python="$runtime/venv/bin/python"
+synapse="$runtime/synapse/node_modules/@2ndbrainlabs-ai/synapse-cli/dist/index.js"
+inputs="$runtime/inputs"
+```
+
+The output directory must be new. Continue only after the script exits `0`. It uses the locked npm dependency tree without lifecycle scripts, hash-locked Python wheels, the official Synapse 0.1.9 entrypoint pin, and exact Git/archive pins. If setup fails, investigate the error and choose a new output directory; do not reuse partial inputs or substitute an unpinned dependency. The launcher checks the declarations and freshly generated server against their artifact pins before making a real MCP `tools/list` request. The runner repeats discovery and compares it against the approved catalog before the single permitted tool call.
+
+```sh
+umask 077
+evidence="$runtime/evidence"
+mkdir "$evidence"
+"$python" -B -m patchtrial review-pr review --case datasette-512 --candidate fix \
+  --synapse-cli "$synapse" --review-inputs "$inputs" > "$evidence/fix-proposal.json"
+```
+
+Open the saved proposal and review the exact commits, expected behavior, and generated catalog. Copy its `review_sha256` into `REVIEW_SHA256`. This only approves the local replay, not a merge or deployment.
+
+```sh
+"$python" -B -m patchtrial review-pr run --synapse-cli "$synapse" --review-inputs "$inputs" \
+  --proposal "$evidence/fix-proposal.json" --reviewed-sha256 "$REVIEW_SHA256" \
+  --receipt "$evidence/fix.json"
+# Use the receipt_sha256 printed by the run (not the proposal digest).
+"$python" -B -m patchtrial verify-receipt "$evidence/fix.json" \
+  --sha256 "$RECEIPT_SHA256" --format markdown
+```
+
+The held-out [Datasette #512 / PR #2985](https://github.com/simonw/datasette/pull/2985) compares the attribution in the main page content, not the global footer. Expect **VERIFIED** for the upstream fix and **HOLD** for `--candidate noop` (a separately executed, byte-identical baseline tree). Use new proposal and receipt filenames for each replay. A CLI HOLD exits `2`; the offline command still succeeds when it independently recomputes that valid HOLD. A checksum is not a signature.
+
+To exercise the stale control, create a dedicated mode-`0700` directory and a mode-`0600` `selector.json` containing `{"datasette-512":"A"}`. Pass `--heldout-catalog-selector "$selector"` to both `review` and `run` (where `selector` is the absolute path to the file). Review a fresh fix proposal under A. Before running it with the unchanged approval digest, atomically replace the selector in the same directory with a mode-`0600` file containing `{"datasette-512":"B"}`. B is a separately pinned, description-only contract revision. Expect **HOLD / STALE_SYNAPSE_CATALOG**, no tool call and zero app dispatches. Restore A afterwards and verify the stale receipt offline too.
+
+The same bootstrap stages the `datasette-1980` and `kanboard-5376` inputs for their existing local CLI workflows. The held-out case is not enrolled in the team inbox. This quickstart uses the existing macOS Seatbelt isolation for reviewed code and is not a sandbox for arbitrary PRs or a reconstruction of the private Linux rootless-Podman image. The [authenticated team console](TEAM-CONSOLE.md) is separate; its Linux image, vendor, and isolation checks are unchanged.
 
 ## Built vs. planned
 

@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from .benchmark_verdict import loads_evidence_json
 from .fixtures import digest
-from .pr_review import ACTIVE_CASES, LINUX_IMAGE, PRReviewRunner, receipt_format, review_digest, validate_review
+from .pr_review import CLI_CASES, LINUX_IMAGE, PRReviewRunner, receipt_format, review_digest, validate_review
 from .run_store import receipt_text, utc_now
 
 
@@ -15,12 +15,14 @@ CLI_SOURCE = "local-pinned-pr"
 CLI_OPERATOR = "local-reviewer"
 
 
-def add_runtime_options(parser, *, required=False):
+def add_runtime_options(parser, *, required=False, heldout=False):
     mode = parser.add_mutually_exclusive_group(required=required)
     mode.add_argument("--synapse-cli", type=Path, help="Pinned macOS Synapse CLI 0.1.9 entrypoint")
     mode.add_argument("--review-vendor", type=Path, help="Pinned Linux ARM64 Synapse vendor directory")
     parser.add_argument("--review-inputs", type=Path, required=required, help="Local directory of reviewed source archives")
     parser.add_argument("--catalog-selector", type=Path, help="Owner-only selection of pinned Linux catalog revisions")
+    if heldout:
+        parser.add_argument("--heldout-catalog-selector", type=Path, help="Owner-only #512 macOS A/B catalog selector")
 
 
 def runner_from_options(args):
@@ -29,6 +31,9 @@ def runner_from_options(args):
         raise ValueError("Use --review-inputs with exactly one review runtime")
     if args.catalog_selector is not None and args.review_vendor is None:
         raise ValueError("--catalog-selector requires the pinned Linux review runtime")
+    heldout = getattr(args, "heldout_catalog_selector", None)
+    if heldout is not None and args.synapse_cli is None:
+        raise ValueError("--heldout-catalog-selector requires the macOS Synapse CLI")
     if not configured:
         return None
     worker = None
@@ -37,16 +42,17 @@ def runner_from_options(args):
 
         worker = LinuxWorker(LINUX_IMAGE)
     return PRReviewRunner(cli=args.synapse_cli, inputs=args.review_inputs, scratch=Path(gettempdir()).resolve(),
-                          worker=worker, vendor=args.review_vendor, selector=args.catalog_selector)
+                          worker=worker, vendor=args.review_vendor, selector=args.catalog_selector,
+                          heldout_selector=heldout)
 
 
 def add_parser(commands, argparse):
     review_pr = commands.add_parser("review-pr", help="Review and run a pinned functional PR with live Synapse discovery")
     actions = review_pr.add_subparsers(dest="action", required=True)
     common = argparse.ArgumentParser(add_help=False)
-    add_runtime_options(common, required=True)
+    add_runtime_options(common, required=True, heldout=True)
     review = actions.add_parser("review", parents=[common], help="Print the proposal and authentic MCP catalog")
-    review.add_argument("--case", choices=sorted(ACTIVE_CASES), required=True)
+    review.add_argument("--case", choices=sorted(CLI_CASES), required=True)
     review.add_argument("--candidate", choices=("fix", "noop"), default="fix")
     run = actions.add_parser("run", parents=[common], help="Approve the saved reviewed digest and replay")
     run.add_argument("--proposal", type=Path, required=True)

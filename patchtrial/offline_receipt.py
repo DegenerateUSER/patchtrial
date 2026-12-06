@@ -13,7 +13,8 @@ from .benchmark_verdict import loads_evidence_json
 from .fixtures import digest
 from .operators import operator_name
 from .pr_issue_enrollment import SOURCE_KIND as SNAPSHOT_KIND, datasette_snapshot_source
-from .pr_review import ACTIVE_CASES, LINUX_RUN_SCHEMA, RUN_SCHEMA as PR_SCHEMA, _recompute, receipt_format, review_digest, validate_review
+from .pr_review import CLI_CASES, LINUX_RUN_SCHEMA, RUN_SCHEMA as PR_SCHEMA, _recompute, receipt_format, review_digest, validate_review
+from .pr_synapse import HELDOUT_CASE
 from .team_config import CASE_ID, KANBOARD_CASE_ID, REPOSITORY
 from .team_worker import WorkerError, review_case, verify_job
 
@@ -167,12 +168,13 @@ def _guard_bytes(raw):
 
 def _check_pr(receipt, checksum):
     case = _object(receipt["case"], {"id"})["id"]
-    _require(type(case) is str and case in ACTIVE_CASES and
+    _require(type(case) is str and case in CLI_CASES and
              receipt["status"] in ("VERIFIED", "HOLD") and receipt["reason"] is None and
              _matches(receipt["run_id"], HEX_32) and _time(receipt["started_at"]) and _time(receipt["finished_at"]),
              "Unsupported or incomplete Synapse PR receipt")
     source = _object(receipt["source"])
     kind = source.get("kind")
+    _require(case != HELDOUT_CASE or kind == "local-pinned-pr", "Unexpected source for the held-out CLI replay")
     if kind == "local-pinned-pr":
         _require(source == {"kind": kind, "case_id": case}, "Malformed local PR source")
         scope = "Local CLI replay"
@@ -201,7 +203,8 @@ def _check_pr(receipt, checksum):
     except (OSError, ArithmeticError, AttributeError, KeyError, IndexError, RecursionError, TypeError, ValueError):
         raise ReceiptCheckError("Saved Synapse PR observations could not be recomputed") from None
     _require(same, "Saved Synapse PR checks or verdict disagreed with recomputation")
-    case_title = {"datasette-1980": "Datasette #1980 / PR #2858", "kanboard-5376": "Kanboard #5376 / PR #5982"}[case]
+    case_title = {"datasette-1980": "Datasette #1980 / PR #2858", "kanboard-5376": "Kanboard #5376 / PR #5982",
+                  HELDOUT_CASE: "Datasette #512 / PR #2985 (held-out, Apple Silicon)"}[case]
     markdown = (f"## PatchTrial PR replay\n\n**Case:** {case_title}\n\n"
                 f"**Recomputed verdict:** {recomputed['status']} (`{recomputed['reason']}`)\n\n"
                 f"- Baseline: `{review['baseline_commit']}`\n- Candidate: `{review['reference_commit']}`\n"
