@@ -1,0 +1,34 @@
+{
+  "receipts": [
+    {
+      "bundle_dispatches": 2,
+      "case": "linkding-1100",
+      "control": "fix",
+      "file": "linkding-1100-fix-receipt.json",
+      "mcp_calls": 1,
+      "reason": "ORDERED_BUNDLE_LIST_MATCHES_SQLITE",
+      "sha256": "ddf5edb5994634e1357d598de1970f069b27d7696c20df3cd408d329021d1ef0",
+      "status": "VERIFIED"
+    },
+    {
+      "bundle_dispatches": 2,
+      "case": "linkding-1100",
+      "control": "noop",
+      "file": "linkding-1100-noop-receipt.json",
+      "mcp_calls": 0,
+      "reason": "SAME_TREE_ROUTE_ABSENT",
+      "sha256": "50785c20bdbd1d923a0f94c8240445910198f6d2a23922909db19d28e1a3da71",
+      "status": "HOLD"
+    },
+    {
+      "bundle_dispatches": 0,
+      "case": "linkding-1100",
+      "control": "stale",
+      "file": "linkding-1100-stale-receipt.json",
+      "mcp_calls": 0,
+      "reason": "STALE_SYNAPSE_CATALOG",
+      "sha256": "7782e203124465d7e499cb48e8754a6fdb6085342bfd8ad1ce1007d757e8abfa",
+      "status": "HOLD"
+    }
+  ]
+}

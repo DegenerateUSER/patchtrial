@@ -1,0 +1,410 @@
+{
+  "case": "linkding-1100",
+  "control": "noop",
+  "evidence": {
+    "baseline": {
+      "bundle": {
+        "body": null,
+        "status": 404
+      },
+      "db_after_sha256": "24ace4fe73cef16ac6ceb718fb4d240067fab723ec7aa0a7b5fc75c1a0bf4ee1",
+      "db_before_sha256": "24ace4fe73cef16ac6ceb718fb4d240067fab723ec7aa0a7b5fc75c1a0bf4ee1",
+      "oracle_after": {
+        "insertion_orders": [
+          30,
+          10,
+          20
+        ],
+        "response": {
+          "count": 3,
+          "next": null,
+          "previous": null,
+          "results": [
+            {
+              "all_tags": "published",
+              "any_tags": "",
+              "date_created": "2020-01-02T03:04:05Z",
+              "date_modified": "2020-01-02T03:04:05Z",
+              "excluded_tags": "",
+              "id": 2,
+              "name": "First reading",
+              "order": 10,
+              "search": "guide"
+            },
+            {
+              "all_tags": "public",
+              "any_tags": "example",
+              "date_created": "2020-01-02T03:04:05Z",
+              "date_modified": "2020-01-02T03:04:05Z",
+              "excluded_tags": "obsolete",
+              "id": 3,
+              "name": "Middle reading",
+              "order": 20,
+              "search": "examples"
+            },
+            {
+              "all_tags": "",
+              "any_tags": "docs reference",
+              "date_created": "2020-01-02T03:04:05Z",
+              "date_modified": "2020-01-02T03:04:05Z",
+              "excluded_tags": "draft",
+              "id": 1,
+              "name": "Later reading",
+              "order": 30,
+              "search": "reference"
+            }
+          ]
+        }
+      },
+      "oracle_before": {
+        "insertion_orders": [
+          30,
+          10,
+          20
+        ],
+        "response": {
+          "count": 3,
+          "next": null,
+          "previous": null,
+          "results": [
+            {
+              "all_tags": "published",
+              "any_tags": "",
+              "date_created": "2020-01-02T03:04:05Z",
+              "date_modified": "2020-01-02T03:04:05Z",
+              "excluded_tags": "",
+              "id": 2,
+              "name": "First reading",
+              "order": 10,
+              "search": "guide"
+            },
+            {
+              "all_tags": "public",
+              "any_tags": "example",
+              "date_created": "2020-01-02T03:04:05Z",
+              "date_modified": "2020-01-02T03:04:05Z",
+              "excluded_tags": "obsolete",
+              "id": 3,
+              "name": "Middle reading",
+              "order": 20,
+              "search": "examples"
+            },
+            {
+              "all_tags": "",
+              "any_tags": "docs reference",
+              "date_created": "2020-01-02T03:04:05Z",
+              "date_modified": "2020-01-02T03:04:05Z",
+              "excluded_tags": "draft",
+              "id": 1,
+              "name": "Later reading",
+              "order": 30,
+              "search": "reference"
+            }
+          ]
+        }
+      },
+      "resolved": {
+        "/api/bundles/": null,
+        "/api/user/profile/": {
+          "get": "profile"
+        }
+      },
+      "trace": [
+        {
+          "method": "GET",
+          "path": "/api/user/profile/",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/bundles/",
+          "status": 404
+        }
+      ]
+    },
+    "call": null,
+    "candidate": {
+      "bundle": {
+        "body": null,
+        "status": 404
+      },
+      "db_after_sha256": "8bdaca4f97dd6b27c90ac8a94c5ab2abb79b96c8a63b68ca907b07b19cc84639",
+      "db_before_sha256": "8bdaca4f97dd6b27c90ac8a94c5ab2abb79b96c8a63b68ca907b07b19cc84639",
+      "oracle_after": {
+        "insertion_orders": [
+          30,
+          10,
+          20
+        ],
+        "response": {
+          "count": 3,
+          "next": null,
+          "previous": null,
+          "results": [
+            {
+              "all_tags": "published",
+              "any_tags": "",
+              "date_created": "2020-01-02T03:04:05Z",
+              "date_modified": "2020-01-02T03:04:05Z",
+              "excluded_tags": "",
+              "id": 2,
+              "name": "First reading",
+              "order": 10,
+              "search": "guide"
+            },
+            {
+              "all_tags": "public",
+              "any_tags": "example",
+              "date_created": "2020-01-02T03:04:05Z",
+              "date_modified": "2020-01-02T03:04:05Z",
+              "excluded_tags": "obsolete",
+              "id": 3,
+              "name": "Middle reading",
+              "order": 20,
+              "search": "examples"
+            },
+            {
+              "all_tags": "",
+              "any_tags": "docs reference",
+              "date_created": "2020-01-02T03:04:05Z",
+              "date_modified": "2020-01-02T03:04:05Z",
+              "excluded_tags": "draft",
+              "id": 1,
+              "name": "Later reading",
+              "order": 30,
+              "search": "reference"
+            }
+          ]
+        }
+      },
+      "oracle_before": {
+        "insertion_orders": [
+          30,
+          10,
+          20
+        ],
+        "response": {
+          "count": 3,
+          "next": null,
+          "previous": null,
+          "results": [
+            {
+              "all_tags": "published",
+              "any_tags": "",
+              "date_created": "2020-01-02T03:04:05Z",
+              "date_modified": "2020-01-02T03:04:05Z",
+              "excluded_tags": "",
+              "id": 2,
+              "name": "First reading",
+              "order": 10,
+              "search": "guide"
+            },
+            {
+              "all_tags": "public",
+              "any_tags": "example",
+              "date_created": "2020-01-02T03:04:05Z",
+              "date_modified": "2020-01-02T03:04:05Z",
+              "excluded_tags": "obsolete",
+              "id": 3,
+              "name": "Middle reading",
+              "order": 20,
+              "search": "examples"
+            },
+            {
+              "all_tags": "",
+              "any_tags": "docs reference",
+              "date_created": "2020-01-02T03:04:05Z",
+              "date_modified": "2020-01-02T03:04:05Z",
+              "excluded_tags": "draft",
+              "id": 1,
+              "name": "Later reading",
+              "order": 30,
+              "search": "reference"
+            }
+          ]
+        }
+      },
+      "resolved": {
+        "/api/bundles/": null,
+        "/api/user/profile/": {
+          "get": "profile"
+        }
+      },
+      "trace": [
+        {
+          "method": "GET",
+          "path": "/api/user/profile/",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/bundles/",
+          "status": 404
+        }
+      ]
+    },
+    "gate": "APPROVED",
+    "isolation": {
+      "architecture": "aarch64",
+      "default_routes": [],
+      "interface": "lo",
+      "separate_network_namespace": true
+    },
+    "live_catalog": {
+      "catalog": {
+        "tools": [
+          {
+            "description": "Existing Linkding profile read; discovery control, never invoked by this tool.",
+            "inputSchema": {
+              "properties": {},
+              "title": "get_user_profileArguments",
+              "type": "object"
+            },
+            "name": "get_user_profile"
+          }
+        ]
+      },
+      "catalog_sha256": "47f87ecb5d8b523512dc9fc6b0ebafe0bb06786cc26648f841a4ee33ff566f31",
+      "cli_sha256": "014b8c37745748d42ee1c69d9d5bf51edfe702f26b81e5e0a9942570fe00c9ba",
+      "contract_sha256": "2614840a50114d0a2b49ca9a03e128a02f3de215b7bf0b9f379d2ef157bded2e",
+      "generated_sha256": "1b129761dc27b401732ca23445950a6c6f81e211d4d60da441f045862e911de6",
+      "node_sha256": "840d5ee21241ce964443ace2e1dd8224c84e51379b6202e3e93cc716325df356",
+      "selected": [
+        "GET /api/user/profile/"
+      ],
+      "version": "0.1.9"
+    },
+    "pinned_old": null
+  },
+  "origin_receipt_sha256": "24ddd6b376235a3b764d22599b317f81e6b876d88038bc0884f737e33749b244",
+  "result": {
+    "bundle_dispatches": 2,
+    "mcp_calls": 0,
+    "reason": "SAME_TREE_ROUTE_ABSENT",
+    "status": "HOLD"
+  },
+  "review": {
+    "approved_revision": "A",
+    "builds": {
+      "base": [
+        "20e31397cc4a7d06befcab1f375998b8bdfad55c",
+        "935757f2d96a9de4a116111b51c214bad3e043ac"
+      ],
+      "landed": [
+        "549554cc17ab395b4c73c3e9bf0fc28603fd6dc3",
+        "07869646db588a8c59be6f45d67e0ab058e330cb"
+      ]
+    },
+    "candidate": "base",
+    "case_id": "linkding-1100",
+    "catalogs": {
+      "A": {
+        "catalog": {
+          "tools": [
+            {
+              "description": "Existing Linkding profile read; discovery control, never invoked by this tool.",
+              "inputSchema": {
+                "properties": {},
+                "title": "get_user_profileArguments",
+                "type": "object"
+              },
+              "name": "get_user_profile"
+            }
+          ]
+        },
+        "catalog_sha256": "47f87ecb5d8b523512dc9fc6b0ebafe0bb06786cc26648f841a4ee33ff566f31",
+        "cli_sha256": "014b8c37745748d42ee1c69d9d5bf51edfe702f26b81e5e0a9942570fe00c9ba",
+        "contract_sha256": "2614840a50114d0a2b49ca9a03e128a02f3de215b7bf0b9f379d2ef157bded2e",
+        "generated_sha256": "1b129761dc27b401732ca23445950a6c6f81e211d4d60da441f045862e911de6",
+        "node_sha256": "840d5ee21241ce964443ace2e1dd8224c84e51379b6202e3e93cc716325df356",
+        "selected": [
+          "GET /api/user/profile/"
+        ],
+        "version": "0.1.9"
+      },
+      "B": {
+        "catalog": {
+          "tools": [
+            {
+              "description": "Existing Linkding profile read; discovery control, never invoked by this tool.",
+              "inputSchema": {
+                "properties": {},
+                "title": "get_user_profileArguments",
+                "type": "object"
+              },
+              "name": "get_user_profile"
+            },
+            {
+              "description": "Read the authenticated synthetic Linkding bookmark bundle list in order.",
+              "inputSchema": {
+                "properties": {},
+                "title": "list_bundlesArguments",
+                "type": "object"
+              },
+              "name": "list_bundles"
+            }
+          ]
+        },
+        "catalog_sha256": "1aaef2374f5fa2e26ee0d788e831b3fdf623db5cc5581f8acb660e1a90a64c96",
+        "cli_sha256": "014b8c37745748d42ee1c69d9d5bf51edfe702f26b81e5e0a9942570fe00c9ba",
+        "contract_sha256": "2614840a50114d0a2b49ca9a03e128a02f3de215b7bf0b9f379d2ef157bded2e",
+        "generated_sha256": "c4ed2c0563754e52b3491e64f3329cfa061ec18069ad51b35223b5f7599aefc7",
+        "node_sha256": "840d5ee21241ce964443ace2e1dd8224c84e51379b6202e3e93cc716325df356",
+        "selected": [
+          "GET /api/user/profile/",
+          "GET /api/bundles/"
+        ],
+        "version": "0.1.9"
+      }
+    },
+    "files": {
+      "app.py": "5490c258477bb4943ed0adf5513a4f6c68d245fbb2870abf7ec5c97bed188cd7",
+      "contract.py": "2614840a50114d0a2b49ca9a03e128a02f3de215b7bf0b9f379d2ef157bded2e",
+      "fixture.json": "4f85edd7777307492c5edc61e6d6c95bb074a92e15f8e8364f54d2a8072aea30",
+      "isolate.sh": "faf3d32e3535a82a1904b3ae46ecc157d940b1fa90648dc32094fc33535cf166",
+      "oracle.py": "b1feebdc37d063f199f48a575a1c8425b6c6846cd84c5df66a7e689bda7c49a6",
+      "rules.py": "ccc89d78e2101c285077a64f1ea8b9453623fe58f684851c70a7ed1d26df8a49",
+      "runner.py": "26202ba97a3ac264b68580e01e27aca926d55d5e47a3637c1cc6ce3c1695f7ad",
+      "synapse.py": "9c63baa7418487c473a137bede89bf7fa88826cefdf825cdbcea5b1ee3054ab0",
+      "verify.py": "f95f8a1560a4e8fb33e93d138c25c9dda9a53c6670c09f616342c8c8230261ce"
+    },
+    "mode": "noop",
+    "operation": {
+      "arguments": {},
+      "authentication": "synthetic DRF token",
+      "method": "GET",
+      "path": "/api/bundles/"
+    },
+    "patchtrial": [
+      "64fd7832670a719325a18b2dff169be1dbeb73a1",
+      "e0c8ed07e8b3b65283fcf827ccf85bf27bc7ce61"
+    ],
+    "requirements_sha256": "a061a9cd37a367fd22b1cbcd945a5a5fde42a6ebe19824cf096d85d5d4bc6fc5",
+    "resolved": {
+      "base": {
+        "/api/bundles/": null,
+        "/api/user/profile/": {
+          "get": "profile"
+        }
+      },
+      "landed": {
+        "/api/bundles/": {
+          "get": "list",
+          "post": "create"
+        },
+        "/api/user/profile/": {
+          "get": "profile"
+        }
+      }
+    },
+    "scope": "linux-arm64-rootless-netns-synthetic-read-only",
+    "upstream": "https://github.com/sissbruecker/linkding.git",
+    "versions": {
+      "django": "5.1.10",
+      "drf": "3.15.2",
+      "python": "3.13.5"
+    }
+  },
+  "schema": "patchtrial-linkding-public-receipt/v1",
+  "upstream_pr": "https://github.com/sissbruecker/linkding/pull/1100"
+}
