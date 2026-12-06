@@ -1,0 +1,25 @@
+{
+  "samples": [
+    {
+      "file": "kanboard-fixed.json",
+      "id": "kanboard-fixed",
+      "markdown": "## PatchTrial verification\n\n**Case:** [Kanboard #5376: Saved estimate](https://github.com/kanboard/kanboard/issues/5376)\n**Recomputed from receipt:** VERIFIED (7/7 checks passed)\n**Evidence:** Retained-capture fixture\n\n- Baseline: `86a7fff9d484f65f1620888ae51da7b27a168b03`\n- Reference: `63bd9f1bb6e9b460e189592c80f014d5ea772217`\n\n| Observation | Baseline | Reference |\n| --- | --- | --- |\n| Saved estimate | 0 h | 5 h |\n| Task moved | Yes | Yes |\n| Automatic timer started | Yes | Yes |\n\nNot a new execution or an attestation of the runner, source, or reviewer. The check compares saved observations with pinned local fixtures and recomputes the receipt's internal hashes.\n",
+      "sha256": "f45ea4d8046e1869e286c5db7dd25a661466c17ce0d9843c01b3bcb15b82d721",
+      "verdict": "VERIFIED"
+    },
+    {
+      "file": "datasette-fixed.json",
+      "id": "datasette-fixed",
+      "markdown": "## PatchTrial verification\n\n**Case:** [Datasette #1681: Decimal filters](https://github.com/simonw/datasette/issues/1681)\n**Recomputed from receipt:** VERIFIED (7/7 checks passed)\n**Evidence:** Retained-capture fixture\n\n- Baseline: `f40d838429f0c3ef963bb1561024b630f5f24804`\n- Reference: `82ed8d47f9c45c3ca3a28f58c66efdcf0e3640fd`\n\n| Observation | Baseline | Reference |\n| --- | --- | --- |\n| Greater than 2 | 5, 6 | 5, 6 |\n| Greater than 3.5 | No rows | 6 |\n| Greater than -2 | No rows | 2, 3, 4, 5, 6 |\n\nNot a new execution or an attestation of the runner, source, or reviewer. The check compares saved observations with pinned local fixtures and recomputes the receipt's internal hashes.\n",
+      "sha256": "db3e9ae9830a7d01986786e948c294d8fdb5a90433c1dba41d0e7e7084605792",
+      "verdict": "VERIFIED"
+    },
+    {
+      "file": "kanboard-noop.json",
+      "id": "kanboard-noop",
+      "markdown": "## PatchTrial verification\n\n**Case:** [Kanboard #5376: Saved estimate](https://github.com/kanboard/kanboard/issues/5376)\n**Recomputed from receipt:** HOLD (6/7 checks passed)\n**Evidence:** Retained-capture fixture\n\n- Baseline: `86a7fff9d484f65f1620888ae51da7b27a168b03`\n- Reference: `63bd9f1bb6e9b460e189592c80f014d5ea772217`\n\n| Observation | Baseline | Reference |\n| --- | --- | --- |\n| Saved estimate | 0 h | 0 h |\n| Task moved | Yes | Yes |\n| Automatic timer started | Yes | Yes |\n\nNot a new execution or an attestation of the runner, source, or reviewer. The check compares saved observations with pinned local fixtures and recomputes the receipt's internal hashes.\n",
+      "sha256": "e0c1520d1f7117e510d304d9c90cb76e4686155e2d320a06ef42b7f110e55033",
+      "verdict": "HOLD"
+    }
+  ]
+}

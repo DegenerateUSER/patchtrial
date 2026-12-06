@@ -10,6 +10,41 @@ The walkthrough shows the recorded Kanboard receipt and a rejected comparator co
 
 The deck, recording and current `main` are available for the December 6 follow-up. The link above preserves the original source snapshot.
 
+### Read-only judge walkthrough
+
+With frontend dependencies installed, build the production export and serve it on loopback from the repository root. This does not start the PatchTrial API or an isolated worker.
+
+```sh
+npm --prefix frontend run build
+python -m http.server 18772 --bind 127.0.0.1 --directory frontend/out
+```
+
+Open `http://127.0.0.1:18772/judge.html`. No account is needed.
+
+1. **Kanboard #5376:** the saved estimate goes from 0 h to 5 h; the move and automatic timer still work. Select **No-op control**: the MCP bridge still reports HTTP 200, PHP exits 0, and the tool reports a move, but the saved estimate is still 0 h. The verdict is **HOLD**, not VERIFIED.
+2. **Datasette #1681:** `> 3.5` goes from no rows to row 6, and `> -2` goes from no rows to rows 2–6. The `> 2` control still returns rows 5 and 6.
+3. **How we know** links to the upstream issue, pinned builds and generated tool. **Offline check & PR summary** provides a copyable command, a labeled draft and the expected SHA-256. The receipt JSON downloads are deterministic synthetic samples.
+
+From an installed PatchTrial checkout, verify the included Kanboard fix without starting a service:
+
+```sh
+python -m patchtrial verify-receipt frontend/public/judge-samples/kanboard-fixed.json \
+  --sha256 f45ea4d8046e1869e286c5db7dd25a661466c17ce0d9843c01b3bcb15b82d721 --format markdown
+```
+
+Use the matching file and digest from the [sample manifest](frontend/public/judge-samples/manifest.json) for the other cases. The manifest preserves the CLI Markdown verbatim; the UI's copied and downloadable PR drafts add an explicit synthetic label. A matching digest checks exact bytes, and verification recomputes the verdict from those bytes. Neither is a signature or evidence of a live run. A valid HOLD sample verifies successfully but is not a passing fix. The recorded projection alone cannot be verified as a team receipt.
+
+| Evidence | Measured scope | What it covers |
+| --- | --- | --- |
+| Private website QA (summary only) | 2 approved runs, both VERIFIED at 7/7 | Kanboard #5376 and Datasette #1681; original downloads matched after restart. No private receipts are included here. |
+| Frozen historical benchmarks | 14 distinct captures across 5 apps; 50 documented MCP calls | Datasette 5, FreshRSS 4, Healthchecks 1, Kanboard 2, Linkding 2. These are curated bench captures, not 14 website runs. The two website cases also occur in this corpus; don't add the counts. |
+| Synthetic walkthrough downloads | 3 receipts: 2 VERIFIED and 1 HOLD, spanning 2 cases | Offline recomputation and a no-op that stays at 0 h; not new app executions. |
+| Archived public projection | 1 recorded Kanboard walkthrough | Redacted observed presentation and a rejected comparator input, not a downloadable team receipt. |
+
+The historical counts come from the frozen corpus index (SHA-256 `4f1b7a5aa07cd9aa1923e0a2b7585a82917d016f39c2211b94976d0e254fe051`). The table includes aggregate metadata only.
+
+## What PatchTrial does
+
 **The alert went green. The customer was still stuck.** PatchTrial replays an approved activation case on three disposable builds of a sample SaaS. A patch that hides the error returns `200 OK` but gets rejected because no workspace was saved. A corrected candidate passes only after both attempts leave exactly one active, correctly owned workspace. This is an incident-specific verification result, not permission to merge.
 
 For the private team workflow, see [Connect a GitHub issue inbox](TEAM-CONSOLE.md).

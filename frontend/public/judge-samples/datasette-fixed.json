@@ -1,0 +1,334 @@
+{
+  "approval": {
+    "approval_id": "e79b0943cafa5e59ae57ba393eab8b19",
+    "approval_sha256": "8341e62dfdff318a25965ffba9b62c710125f51b0368018cf01911612e97da69",
+    "approved_at": "2026-01-01T00:00:00+00:00",
+    "kind": "team-operator",
+    "operator": "fictional-demo-reviewer",
+    "proposal_id": "e557aebdf47f5747bc831c5a17d003ab",
+    "proposal_sha256": "1de0b7c2e8c06a3e03a52631786bfa199aef6ebf2920f914413e6e0d8aa9837d"
+  },
+  "case": {
+    "id": "datasette-1681"
+  },
+  "finished_at": "2026-01-01T00:00:00+00:00",
+  "reason": null,
+  "result": {
+    "checks": {
+      "app_observations_valid": true,
+      "baseline_control_matches": true,
+      "baseline_reproduces": true,
+      "provenance_matches": true,
+      "reference_control_matches": true,
+      "reference_matches": true,
+      "tool_calls_match": true
+    },
+    "evidence": {
+      "captures": {
+        "baseline": {
+          "calls": [
+            {
+              "app": {
+                "body": {
+                  "next": null,
+                  "next_url": null,
+                  "ok": true,
+                  "rows": [
+                    {
+                      "id": 5,
+                      "value": 3.5
+                    },
+                    {
+                      "id": 6,
+                      "value": 4.25
+                    }
+                  ],
+                  "truncated": false
+                },
+                "method": "GET",
+                "path": "/readings/adjusted.json?value__gt=2&_sort=id",
+                "status": 200
+              },
+              "bridge_http": 200,
+              "step": "control",
+              "tool": "run_benchmark_step"
+            },
+            {
+              "app": {
+                "body": {
+                  "next": null,
+                  "next_url": null,
+                  "ok": true,
+                  "rows": [],
+                  "truncated": false
+                },
+                "method": "GET",
+                "path": "/readings/adjusted.json?value__gt=3.5&_sort=id",
+                "status": 200
+              },
+              "bridge_http": 200,
+              "step": "above-decimal",
+              "tool": "run_benchmark_step"
+            },
+            {
+              "app": {
+                "body": {
+                  "next": null,
+                  "next_url": null,
+                  "ok": true,
+                  "rows": [],
+                  "truncated": false
+                },
+                "method": "GET",
+                "path": "/readings/adjusted.json?value__gt=-2&_sort=id",
+                "status": 200
+              },
+              "bridge_http": 200,
+              "step": "above-negative",
+              "tool": "run_benchmark_step"
+            }
+          ],
+          "source_archive_sha256": "92d35e101311d4a3fed06c0b1d0746dfc2d8dac7613bfb262a52e2bbe5f8a985",
+          "state": {
+            "sqlite_unchanged": true
+          }
+        },
+        "reference": {
+          "calls": [
+            {
+              "app": {
+                "body": {
+                  "next": null,
+                  "next_url": null,
+                  "ok": true,
+                  "rows": [
+                    {
+                      "id": 5,
+                      "value": 3.5
+                    },
+                    {
+                      "id": 6,
+                      "value": 4.25
+                    }
+                  ],
+                  "truncated": false
+                },
+                "method": "GET",
+                "path": "/readings/adjusted.json?value__gt=2&_sort=id",
+                "status": 200
+              },
+              "bridge_http": 200,
+              "step": "control",
+              "tool": "run_benchmark_step"
+            },
+            {
+              "app": {
+                "body": {
+                  "next": null,
+                  "next_url": null,
+                  "ok": true,
+                  "rows": [
+                    {
+                      "id": 6,
+                      "value": 4.25
+                    }
+                  ],
+                  "truncated": false
+                },
+                "method": "GET",
+                "path": "/readings/adjusted.json?value__gt=3.5&_sort=id",
+                "status": 200
+              },
+              "bridge_http": 200,
+              "step": "above-decimal",
+              "tool": "run_benchmark_step"
+            },
+            {
+              "app": {
+                "body": {
+                  "next": null,
+                  "next_url": null,
+                  "ok": true,
+                  "rows": [
+                    {
+                      "id": 2,
+                      "value": -1.5
+                    },
+                    {
+                      "id": 3,
+                      "value": 0.0
+                    },
+                    {
+                      "id": 4,
+                      "value": 2.0
+                    },
+                    {
+                      "id": 5,
+                      "value": 3.5
+                    },
+                    {
+                      "id": 6,
+                      "value": 4.25
+                    }
+                  ],
+                  "truncated": false
+                },
+                "method": "GET",
+                "path": "/readings/adjusted.json?value__gt=-2&_sort=id",
+                "status": 200
+              },
+              "bridge_http": 200,
+              "step": "above-negative",
+              "tool": "run_benchmark_step"
+            }
+          ],
+          "source_archive_sha256": "2484e033f7e228bbdf2a6a0e656c3f82d22689756b77b8b0a00f95c9a6475112",
+          "state": {
+            "sqlite_unchanged": true
+          }
+        }
+      },
+      "case_id": "datasette-1681",
+      "comparison": {
+        "baseline_commit": "f40d838429f0c3ef963bb1561024b630f5f24804",
+        "builds": {
+          "baseline": {
+            "commit": "f40d838429f0c3ef963bb1561024b630f5f24804",
+            "control": {
+              "above_two": [
+                5,
+                6
+              ]
+            },
+            "outcome": {
+              "above_negative_two": [],
+              "above_three_point_five": []
+            },
+            "seed_sha256": "61a55c363353f36cde67ac936c6bc011b51324c8f6dcecc10707655874e3c3a7"
+          },
+          "reference": {
+            "commit": "82ed8d47f9c45c3ca3a28f58c66efdcf0e3640fd",
+            "control": {
+              "above_two": [
+                5,
+                6
+              ]
+            },
+            "outcome": {
+              "above_negative_two": [
+                2,
+                3,
+                4,
+                5,
+                6
+              ],
+              "above_three_point_five": [
+                6
+              ]
+            },
+            "seed_sha256": "61a55c363353f36cde67ac936c6bc011b51324c8f6dcecc10707655874e3c3a7"
+          }
+        },
+        "case_id": "datasette-1681",
+        "expectations": {
+          "baseline": {
+            "above_negative_two": [],
+            "above_three_point_five": []
+          },
+          "control": {
+            "above_two": [
+              5,
+              6
+            ]
+          },
+          "fixed": {
+            "above_negative_two": [
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "above_three_point_five": [
+              6
+            ]
+          }
+        },
+        "reference_commit": "82ed8d47f9c45c3ca3a28f58c66efdcf0e3640fd",
+        "schema": "patchtrial-functional-comparison/v1",
+        "seed_sha256": "61a55c363353f36cde67ac936c6bc011b51324c8f6dcecc10707655874e3c3a7"
+      },
+      "fixture_sha256": "95384de81c7ddb1192129036cb0aa0d80a15ebc7e8726c792187ef2a926e6d6d",
+      "schema": "patchtrial-team-verification-evidence/v1",
+      "synapse_cli_version": "0.1.9",
+      "synapse_sha256": "b2bd954f1a041303bcbb40778baf283a7b755ce64e014c86fafb13be47fbb935"
+    },
+    "reason": "REFERENCE_RESTORED_EXPECTED_OUTCOME",
+    "run_id": "7ac537501d5d5504bfc0a73e25cb158b",
+    "status": "VERIFIED"
+  },
+  "review": {
+    "assertions": {
+      "baseline": {
+        "above_negative_two": [],
+        "above_three_point_five": []
+      },
+      "control": {
+        "above_two": [
+          5,
+          6
+        ]
+      },
+      "fixed": {
+        "above_negative_two": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "above_three_point_five": [
+          6
+        ]
+      }
+    },
+    "baseline_commit": "f40d838429f0c3ef963bb1561024b630f5f24804",
+    "case_id": "datasette-1681",
+    "execution_scope": {
+      "operation": "Read the seeded fixture with the three reviewed numeric filters on each build.",
+      "steps": [
+        "control",
+        "above-decimal",
+        "above-negative"
+      ],
+      "tool": "run_benchmark_step"
+    },
+    "reference_commit": "82ed8d47f9c45c3ca3a28f58c66efdcf0e3640fd",
+    "worker": {
+      "image_id": "sha256:7187a0a37d367e4697d5283d7eecafc24b60fd0426e545fb85e63c09dc0e7782",
+      "kind": "podman-rootless-linux-arm64",
+      "schema": "patchtrial-synapse-capture/v2"
+    }
+  },
+  "run_id": "7ac537501d5d5504bfc0a73e25cb158b",
+  "schema": "patchtrial-team-run/v1",
+  "scope": "team-curated-functional",
+  "source": {
+    "capture_sha256": "7187a0a37d367e4697d5283d7eecafc24b60fd0426e545fb85e63c09dc0e7782",
+    "fetched_at": "2026-01-01T00:00:00+00:00",
+    "github_id": 900019100102,
+    "kind": "local-retained-capture-fixture",
+    "note": "Synthetic sample constructed from pinned public inputs. No app was run; the source and review identity are fictitious.",
+    "number": 9100102,
+    "repository": "fictional-demo-tracker/judge-fixtures",
+    "repository_id": 900000000001,
+    "state": "closed",
+    "team_id": "fictional-demo-team",
+    "title": "Synthetic sample: Datasette decimal-filter fix",
+    "updated_at": "2026-01-01T00:00:00+00:00",
+    "url": "https://example.invalid/judge-samples/datasette-fixed",
+    "worker_pin_kind": "sha256-of-retained-capture-not-container-image"
+  },
+  "started_at": "2026-01-01T00:00:00+00:00",
+  "status": "VERIFIED"
+}
