@@ -102,10 +102,15 @@ def isolated(working, command, log, expected=0):
 
 def replay(root, target, tools, evidence):
     proposal_dir = evidence / "proposals"
-    runner_args = [tools["mcp_python"], "-E", "-s", "-B", target / "runner.py", root, root]
     outer = os.readlink("/proc/self/ns/net")
-    runner = [*runner_args, outer, "--node", tools["node"]]
-    isolated(root / "review", [*runner, "review", proposal_dir], evidence / "review.log")
+
+    def run_phase(phase, arguments, log, exit_code=0):
+        work = root / phase
+        runner = [tools["mcp_python"], "-E", "-s", "-B", target / "runner.py", root, root, work, outer,
+                  "--node", tools["node"]]
+        isolated(work, [*runner, *arguments], log, expected=exit_code)
+
+    run_phase("review", ["review", proposal_dir], evidence / "review.log")
     receipts = []
     for mode, (code, status, reason, mcp_calls, dispatches) in EXPECTED.items():
         proposal = proposal_dir / f"{mode}-proposal.json"
@@ -116,8 +121,8 @@ def replay(root, target, tools, evidence):
             raise ValueError(f"Invalid saved {mode} proposal")
         print(f"{mode} reviewed SHA-256 {digest}", flush=True)
         receipt = evidence / f"{mode}-receipt.json"
-        isolated(root / f"run-{mode}", [*runner, "run", "--proposal", proposal, "--reviewed-sha256", digest,
-                 "--receipt", receipt], evidence / f"{mode}-run.log", expected=code)
+        run_phase(f"run-{mode}", ["run", "--proposal", proposal, "--reviewed-sha256", digest, "--receipt", receipt],
+                  evidence / f"{mode}-run.log", exit_code=code)
         sha = sha256(receipt.read_bytes()).hexdigest()
         offline = evidence / f"{mode}-offline.json"
         isolated(root / f"offline-{mode}", [sys.executable, "-E", "-s", "-B", target / "verify.py", receipt, sha], offline)
