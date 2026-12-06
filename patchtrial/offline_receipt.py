@@ -12,6 +12,8 @@ import stat
 from .benchmark_verdict import loads_evidence_json
 from .fixtures import digest
 from .operators import operator_name
+from .pr_issue_enrollment import SOURCE_KIND as SNAPSHOT_KIND, datasette_snapshot_source
+from .pr_review import ACTIVE_CASES, LINUX_RUN_SCHEMA, RUN_SCHEMA as PR_SCHEMA, _recompute, receipt_format, review_digest, validate_review
 from .team_config import CASE_ID, KANBOARD_CASE_ID, REPOSITORY
 from .team_worker import WorkerError, review_case, verify_job
 
@@ -122,16 +124,17 @@ def _source_kind(value, image_id):
     return "Saved team receipt"
 
 
-def _check_approval(receipt):
+def _check_approval(receipt, *, local_cli=False):
     approval = _object(receipt["approval"], APPROVAL_KEYS)
-    _require(approval["kind"] == "team-operator" and operator_name(approval["operator"])
+    _require(approval["kind"] == ("local-cli" if local_cli else "team-operator") and operator_name(approval["operator"])
              and all(_matches(approval[k], HEX_32) for k in ("approval_id", "proposal_id"))
              and all(_matches(approval[k], HEX_64) for k in ("approval_sha256", "proposal_sha256"))
              and _time(approval["approved_at"]), "Malformed receipt approval")
     actual = digest({key: value for key, value in approval.items() if key != "approval_sha256"})
     _require(compare_digest(actual, approval["approval_sha256"]), "Approval digest does not match")
-    proposal = digest({"schema": "patchtrial-team-proposal/v1", "proposal_id": approval["proposal_id"],
-                       "operator": approval["operator"], "source": receipt["source"], "review": receipt["review"]})
+    proposal = review_digest(receipt["review"]) if local_cli else digest({"schema": "patchtrial-team-proposal/v1",
+        "proposal_id": approval["proposal_id"], "operator": approval["operator"],
+        "source": receipt["source"], "review": receipt["review"]})
     _require(compare_digest(proposal, approval["proposal_sha256"]), "Proposal digest does not match")
 
 
@@ -162,8 +165,55 @@ def _guard_bytes(raw):
     _require(type(raw) is bytes and 0 < len(raw) <= MAX_RECEIPT_BYTES, "Expected a non-empty receipt of at most 1 MiB")
 
 
+def _check_pr(receipt, checksum):
+    case = _object(receipt["case"], {"id"})["id"]
+    _require(type(case) is str and case in ACTIVE_CASES and
+             receipt["status"] in ("VERIFIED", "HOLD") and receipt["reason"] is None and
+             _matches(receipt["run_id"], HEX_32) and _time(receipt["started_at"]) and _time(receipt["finished_at"]),
+             "Unsupported or incomplete Synapse PR receipt")
+    source = _object(receipt["source"])
+    kind = source.get("kind")
+    if kind == "local-pinned-pr":
+        _require(source == {"kind": kind, "case_id": case}, "Malformed local PR source")
+        scope = "Local CLI replay"
+    elif kind in ("github-issue", "local-qa-fixture"):
+        _source_kind({**source, "kind": "github-issue"}, None)
+        scope = "Local QA issue fixture" if kind == "local-qa-fixture" else "Saved team PR receipt"
+    elif kind == SNAPSHOT_KIND:
+        _require(case == "datasette-1980" and _matches(source.get("team_id"), TEAM_ID), "Unexpected issue snapshot")
+        try:
+            _require(source == datasette_snapshot_source(source["team_id"]), "Issue snapshot did not match its pin")
+        except (OSError, ValueError, KeyError):
+            raise ReceiptCheckError("Saved issue snapshot did not match its reviewed bytes") from None
+        scope = "Saved team PR receipt (canonical GitHub issue snapshot)"
+    else:
+        raise ReceiptCheckError("Unsupported Synapse PR source")
+    _check_approval(receipt, local_cli=kind == "local-pinned-pr")
+    review, result = _object(receipt["review"]), _object(receipt["result"])
+    _require(review.get("case_id") == case and result.get("run_id") == receipt["run_id"]
+             and result.get("status") == receipt["status"], "Synapse PR receipt identity disagrees")
+    try:
+        validate_review(review)
+        _require(receipt_format(review) == (receipt["schema"], receipt["scope"]), "Receipt runtime and schema disagree")
+        recomputed = _recompute(review, result.get("evidence"))
+        expected = {**recomputed, "run_id": receipt["run_id"]}
+        same = _canonical(result) == _canonical(expected) and recomputed["status"] == receipt["status"]
+    except (OSError, ArithmeticError, AttributeError, KeyError, IndexError, RecursionError, TypeError, ValueError):
+        raise ReceiptCheckError("Saved Synapse PR observations could not be recomputed") from None
+    _require(same, "Saved Synapse PR checks or verdict disagreed with recomputation")
+    case_title = {"datasette-1980": "Datasette #1980 / PR #2858", "kanboard-5376": "Kanboard #5376 / PR #5982"}[case]
+    markdown = (f"## PatchTrial PR replay\n\n**Case:** {case_title}\n\n"
+                f"**Recomputed verdict:** {recomputed['status']} (`{recomputed['reason']}`)\n\n"
+                f"- Baseline: `{review['baseline_commit']}`\n- Candidate: `{review['reference_commit']}`\n"
+                f"- Approved catalog SHA-256: `{review['discovery']['catalog_sha256']}`\n"
+                f"- App dispatches recorded: {recomputed['evidence']['dispatch_count']}\n\n{LIMITATION}\n")
+    return CheckedReceipt(receipt["run_id"], case, recomputed["status"], recomputed["checks"], checksum, scope, markdown)
+
+
 def _check(raw, checksum):
     receipt = _parse(raw)
+    if receipt["schema"] in (PR_SCHEMA, LINUX_RUN_SCHEMA):
+        return _check_pr(receipt, checksum)
     _require(receipt["schema"] == SCHEMA and receipt["scope"] == SCOPE, "Unsupported receipt format")
     case = _object(receipt["case"], {"id"})["id"]
     _require(type(case) is str and case in PUBLIC_CASES, "Unsupported receipt case")

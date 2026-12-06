@@ -1,7 +1,20 @@
 """Independent journal for a single provisioned team (never the demo journal)."""
 import json
 
+from .pr_review import ACTIVE_CASES, LINUX_RUN_SCHEMA
 from .run_store import RunStore, receipt_text
+
+
+def _recent_row(run):
+    row = {"run_id": run["run_id"], "issue_number": run["source"]["number"],
+           "status": run["status"], "started_at": run["started_at"]}
+    if run.get("schema") == LINUX_RUN_SCHEMA:
+        case = run["case"]["id"]
+        candidate = run["review"].get("candidate")
+        if case in ACTIVE_CASES and candidate in ("fix", "noop"):
+            stale = row["status"] == "HOLD" and (run.get("result") or {}).get("reason") == "STALE_SYNAPSE_CATALOG"
+            row.update(case_id=case, control="stale" if stale else candidate)
+    return row
 
 
 class TeamStore(RunStore):
@@ -48,5 +61,4 @@ class TeamStore(RunStore):
     def recent(self):
         with self.connect() as db:
             rows = db.execute("SELECT receipt FROM runs ORDER BY rowid DESC LIMIT 20").fetchall()
-        return [{"run_id": run["run_id"], "issue_number": run["source"]["number"], "status": run["status"],
-                 "started_at": run["started_at"]} for (raw,) in rows for run in [json.loads(raw)]]
+        return [_recent_row(json.loads(raw)) for (raw,) in rows]

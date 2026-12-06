@@ -29,6 +29,85 @@ test("shows actual persisted values and pinned public upstream links, not the QA
   assert.doesNotMatch(JSON.stringify(view), /private\/qa/);
 });
 
+test("a stale Synapse review shows both catalog digests and zero app dispatches", () => {
+  const approved = "a".repeat(64), live = "b".repeat(64);
+  const view = presentTeamReceipt({ ...receipt(), schema: "patchtrial-synapse-pr-run/v1", status: "HOLD",
+    case: { id: "datasette-1980" }, source: { kind: "local-qa-fixture" },
+    review: { baseline_commit: baselineCommit, reference_commit: baselineCommit, candidate: "noop",
+      discovery: { catalog_sha256: approved, synapse_cli_version: "0.1.9" } },
+    result: { reason: "STALE_SYNAPSE_CATALOG", evidence: { dispatch_count: 0, call: null,
+      live_catalog: { catalog_sha256: live } } },
+  });
+  assert.equal(view.source.href, "https://github.com/simonw/datasette/issues/1980");
+  assert.match(view.explanation, /changed after approval/);
+  assert.deepEqual(view.liveReview, { approved, live, appDispatches: 0, tool: null,
+    localFixture: true, candidate: "noop", version: "0.1.9" });
+  assert.deepEqual(view.trace, []);
+});
+
+test("live Kanboard derives the held no-op estimate from SQLite, not expected or legacy values", () => {
+  const build = { outcome: { moved_task: [1, 1, 2, 1, "Track migration", 0], timers: [[1, 1, 1, 1, 1]] } };
+  const comparison = { builds: { baseline: build, reference: build } };
+  const view = presentTeamReceipt({ ...receipt(), schema: "patchtrial-synapse-pr-run/v1", status: "HOLD",
+    review: { baseline_commit: baselineCommit, reference_commit: referenceCommit, candidate: "noop" },
+    result: { reason: "REFERENCE_OUTCOME_MISMATCH", comparison, evidence: {
+      dispatch_count: 2, kanboard: { baseline: old, reference: fixed },
+    } },
+  });
+  assert.deepEqual(view.outcomes, { baseline: old, reference: old });
+  assert.equal(view.pins[1].href, null);
+  assert.deepEqual(view.rehearsal[0], { label: "Saved estimate", category: "No change", baseline: "0 h", reference: "0 h" });
+  assert.match(view.explanation, /no-op.*0 hours.*0 hours/);
+});
+
+test("live Kanboard stale receipt does not claim independent SQLite observations", () => {
+  const view = presentTeamReceipt({ ...receipt(), schema: "patchtrial-synapse-pr-run/v1", status: "HOLD",
+    result: { reason: "STALE_SYNAPSE_CATALOG", evidence: { dispatch_count: 0, call: null } },
+  });
+  assert.equal(view.outcomes, null);
+  assert.equal(view.rehearsalCaption, null);
+});
+
+test("Linux v2 receipts present actual dispatch counts and estimate readback", () => {
+  const baseline = { outcome: { moved_task: [1, 1, 2, 1, "Track migration", 0], timers: [[1, 1, 1, 1, 1]] } };
+  const reference = { outcome: { ...baseline.outcome, moved_task: [1, 1, 2, 1, "Track migration", 5] } };
+  const view = presentTeamReceipt({ ...receipt(), schema: "patchtrial-synapse-pr-run/v2",
+    result: { reason: "REFERENCE_RESTORED_EXPECTED_OUTCOME", comparison: { builds: { baseline, reference } },
+      evidence: { dispatch_count: 2 } },
+  });
+  assert.equal(view.liveReview.appDispatches, 2);
+  assert.deepEqual(view.outcomes, { baseline: old, reference: fixed });
+});
+
+test("only a Linux v2 receipt exposes its exact pinned vendor tree SHA-256", () => {
+  const tree = "c".repeat(64);
+  const schema = "patchtrial-synapse-pr-run/v2";
+  const base = receipt();
+  const linux = { ...base, schema, case: { id: "datasette-1980" },
+    review: { ...base.review, case_id: "datasette-1980", worker: { kind: "linux-arm64-rootless-podman",
+      vendor_bundle_sha256: "a".repeat(64), vendor_tree_sha256: tree } } };
+  assert.equal(presentTeamReceipt(linux).liveReview.vendorTreeSha256, tree);
+  for (const pin of [undefined, {}, tree.toUpperCase(), `${tree}\n`]) {
+    const review = { ...linux.review, worker: { ...linux.review.worker, vendor_tree_sha256: pin } };
+    assert.equal(presentTeamReceipt({ ...linux, review }).liveReview.vendorTreeSha256, null);
+  }
+  assert.equal(Object.hasOwn(presentTeamReceipt({ ...linux, schema: "patchtrial-synapse-pr-run/v1" }).liveReview,
+    "vendorTreeSha256"), false);
+  assert.equal(presentTeamReceipt({ ...linux, schema: "patchtrial-team-run/v1" }).liveReview, null);
+});
+
+test("live Kanboard review displays typed arguments separately from the generated Any schema", () => {
+  const tool = "move_task_and_capture_estimate", arguments_ = { task_id: 1, column_id: 2 };
+  const scope = { tool, steps: ["base", "fix"], operation: "Move the seeded task.", arguments: arguments_ };
+  const discovery = { case_id: "kanboard-5376", catalog_sha256: "a".repeat(64),
+    contract_sha256: "b".repeat(64), generated_sha256: "c".repeat(64),
+    catalog: { tools: [{ name: tool, inputSchema: { type: "object" } }] } };
+  const review = { case_id: "kanboard-5376", execution_scope: scope, discovery };
+  assert.deepEqual(presentExecutionScope(review)?.arguments, arguments_);
+  assert.equal(presentExecutionScope(review)?.provenance, undefined);
+  assert.equal(presentExecutionScope({ ...review, execution_scope: { ...scope, arguments: { ...arguments_, task_id: true } } }), null);
+});
+
 test("missing recorded observations are not silently upgraded to review expectations", () => {
   const view = presentTeamReceipt(receipt());
   assert.deepEqual(view.outcomes, { baseline: {}, reference: {} });

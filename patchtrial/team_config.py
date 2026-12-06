@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from . import pr_issue_enrollment
 from .operators import operator_name, parse_json_map
 
 
@@ -16,6 +17,8 @@ CURATED_REPOSITORY = "simonw/datasette"
 CURATED_REPOSITORY_ID = 107914493
 CURATED_ISSUE_NUMBER = 1681
 CURATED_ISSUE_ID = 1177101697
+DATASETTE_SORT_CASE = pr_issue_enrollment.CASE_ID
+DATASETTE_SORT_IDENTITY = (pr_issue_enrollment.ISSUE_NUMBER, pr_issue_enrollment.GITHUB_ID, DATASETTE_SORT_CASE)
 KANBOARD_CASE_ID = "kanboard-5376"
 CURATED_UPSTREAM = {
     CURATED_REPOSITORY: (CURATED_REPOSITORY_ID, CURATED_ISSUE_NUMBER, CURATED_ISSUE_ID, CASE_ID),
@@ -47,7 +50,7 @@ class GitHubApp(StrictConfig):
 class ReviewedIssue(StrictConfig):
     number: PositiveID
     github_id: PositiveID
-    case_id: Literal["datasette-1681", "kanboard-5376"]
+    case_id: Literal["datasette-1681", "datasette-1980", "kanboard-5376"]
 
 
 class ReviewedReplay(ReviewedIssue):
@@ -64,6 +67,7 @@ class TeamConfig(StrictConfig):
     reviewed_issues: Annotated[tuple[ReviewedReplay, ...], Field(max_length=2)] = ()
     github_app: GitHubApp = Field(repr=False)
     worker_image_id: ImageID | None = None
+    canonical_datasette: bool = False
 
     @field_validator("version", mode="before")
     @classmethod
@@ -116,7 +120,17 @@ class TeamConfig(StrictConfig):
                for field in ("number", "github_id", "case_id")):
             raise ValueError("Each reviewed replay needs a distinct issue number, GitHub ID and case")
         for issue in issues:
-            if upstream is not None and (issue.number, issue.github_id, issue.case_id) != upstream[1:]:
+            identity = (issue.number, issue.github_id, issue.case_id)
+            if issue.case_id == DATASETTE_SORT_CASE:
+                # Preserve an explicit enrollment on the official GitHub App
+                # repository, but never let a tracking ticket claim this case.
+                if self.repository.lower() != CURATED_REPOSITORY or identity != DATASETTE_SORT_IDENTITY:
+                    raise ValueError("The Datasette sort case requires the exact upstream issue")
+                if self.canonical_datasette:
+                    raise ValueError("Enroll the Datasette sort issue only once, using one issue source")
+                if issue.worker_image_id is not None:
+                    raise ValueError("The Datasette sort PR uses the local Synapse review runtime, not a worker image")
+            elif upstream is not None and identity != upstream[1:]:
                 raise ValueError("Only the reviewed upstream issue can be mapped to the case")
         return self
 

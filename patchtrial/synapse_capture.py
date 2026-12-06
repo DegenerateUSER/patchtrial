@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 import re
 from secrets import token_hex
+from socket import AF_UNIX
 from socketserver import TCPServer
 import sys
 from tempfile import TemporaryDirectory
@@ -82,8 +83,19 @@ class _Bridge(ThreadingHTTPServer):
         self.server_port = self.server_address[1]
 
 
+class _UnixBridge(_Bridge):
+    address_family = AF_UNIX
+
+    def server_bind(self):
+        self.socket.bind(self.server_address)
+        self.server_name = "127.0.0.1"
+
+
+PRIVATE_BRIDGE_PORT = 19764
+
+
 @contextmanager
-def _observe_steps(steps: Mapping[str, Operation], *, route_suffixes=None):
+def _observe_steps(steps: Mapping[str, Operation], *, route_suffixes=None, authorize=None, unix_socket=None):
     prefix = f"/v1/{token_hex(24)}"
     if route_suffixes is None:
         route_suffixes = {step_id: f"/steps/{step_id}" for step_id in steps}
@@ -99,7 +111,8 @@ def _observe_steps(steps: Mapping[str, Operation], *, route_suffixes=None):
         if not lock.acquire(blocking=False):
             return 409, None
         try:
-            if errors or next_index == len(sequence) or path != sequence[next_index]:
+            if (authorize is not None and not authorize() or errors or
+                    next_index == len(sequence) or path != sequence[next_index]):
                 return 409, None
             step_id, operation = routes[path]
             # Claim before any app side effect. Failed steps are never replayed.
@@ -154,8 +167,15 @@ def _observe_steps(steps: Mapping[str, Operation], *, route_suffixes=None):
             self.end_headers()
             self.wfile.write(wire)
 
-    with _Bridge(("127.0.0.1", 0), Handler) as server:
-        host = f"127.0.0.1:{server.server_port}"
+    if unix_socket is None:
+        bridge = _Bridge(("127.0.0.1", 0), Handler)
+        port = bridge.server_port
+    else:
+        bridge = _UnixBridge(os.fspath(unix_socket), Handler)
+        unix_socket.chmod(0o600)
+        port = PRIVATE_BRIDGE_PORT
+    with bridge as server:
+        host = f"127.0.0.1:{port}"
         thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
         thread.start()
         try:

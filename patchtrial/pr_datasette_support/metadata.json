@@ -1,0 +1,10 @@
+{
+  "databases": {
+    "fixture": {
+      "tables": {
+        "widgets": {"sortable_columns": ["name"]},
+        "control": {"sortable_columns": ["id", "name"]}
+      }
+    }
+  }
+}

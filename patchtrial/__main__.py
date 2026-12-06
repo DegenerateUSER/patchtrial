@@ -51,6 +51,8 @@ def candidate_command(args):
 
 
 def main():
+    from . import pr_cli
+
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     demo = commands.add_parser("demo", help="Run a known case via the CLI using its bundled expectation")
@@ -61,6 +63,7 @@ def main():
     serve.add_argument("--state-dir", type=Path, help="Private directory for durable local trial receipts")
     serve.add_argument("--operators-file", type=Path, help="Private credential file for authenticated operators")
     serve.add_argument("--team-config", type=Path, help="Opt in to a private team GitHub Issues and review console")
+    pr_cli.add_runtime_options(serve)
     serve.add_argument("--model-port", type=int, help="Opt in to a loopback-only local model runtime")
     serve.add_argument("--model", help="Model alias served by the explicitly configured local runtime")
     operators = commands.add_parser("operators", help="Create operator credentials for the loopback console")
@@ -79,11 +82,17 @@ def main():
     verify = actions.add_parser("verify", parents=[common], help="Replay after reviewing the diff and expected outcome")
     verify.add_argument("--reviewed-sha256", required=True, help="Copy from candidate review after reviewing the diff")
     verify.add_argument("--draft-pr", type=Path, help="Create a local Markdown file only upon verification")
+    pr_cli.add_parser(commands, argparse)
     receipt = commands.add_parser("verify-receipt", help="Recompute a saved team receipt locally; no replay or network")
     receipt.add_argument("receipt", type=Path, help="An unmodified downloaded JSON receipt")
     receipt.add_argument("--sha256", required=True, help="Independently recorded SHA-256 of the exact download bytes")
     receipt.add_argument("--format", choices=("json", "markdown"), default="json", help="Markdown omits private fields")
     args = parser.parse_args()
+    if args.command == "review-pr":
+        try:
+            return pr_cli.command(args)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
     if args.command == "verify-receipt":
         from .offline_receipt import ReceiptCheckError, read_receipt, verify_receipt
 
@@ -117,6 +126,9 @@ def main():
             parser.error("Specify --model and --model-port together, on a port separate from the console")
         if args.team_config is not None and (args.operators_file is None or args.state_dir is None or args.model is not None):
             parser.error("--team-config requires explicit --operators-file and --state-dir, without a model")
+        if args.team_config is None and any(item is not None for item in
+                (args.synapse_cli, args.review_vendor, args.review_inputs, args.catalog_selector)):
+            parser.error("Reviewed replay options require --team-config")
         import uvicorn
         from .operators import Operators
         from .planner import LocalPlanner
@@ -131,7 +143,7 @@ def main():
                 config = TeamConfig.load(args.team_config)
                 if operator_config is None or not all(operator_config.has(name) for name in config.operator_names):
                     raise ValueError("Provision each team member in the operator file before starting team mode")
-                team = TeamService(config)
+                team = TeamService(config, pr_runner=pr_cli.runner_from_options(args))
         except (OSError, ValueError) as exc:
             parser.error(str(exc))
         state_dir = args.state_dir or Path.home() / ".local" / "state" / "patchtrial"

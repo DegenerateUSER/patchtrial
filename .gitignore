@@ -1,5 +1,6 @@
 .venv/
 .patchtrial-runtime/
+/.replay/
 .synapse/
 __pycache__/
 *.py[cod]

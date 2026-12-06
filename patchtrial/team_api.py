@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 from threading import Event
 from time import monotonic
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import uuid4
 
 from anyio import CancelScope
@@ -19,6 +19,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .fixtures import digest
 from .offline_receipt import ReceiptCheckError, check_journal_receipt
+from .pr_issue_enrollment import CASE_ID as DATASETTE_SORT_CASE, SOURCE_KIND as SNAPSHOT_KIND, datasette_snapshot_source
+from .pr_review import ACTIVE_CASES, PRReviewRunner, receipt_format, review_digest
+from .pr_synapse import CatalogChanged, CatalogError, DiscoveryUnavailable, require_catalog
 from .run_store import utc_now
 from .team_config import PositiveID, ReviewedReplay, TeamConfig
 from .team_github import GitHubIssues, SourceRateLimited, SourceUnavailable
@@ -40,6 +43,8 @@ class Input(BaseModel):
 
 class Select(Input):
     issue_number: PositiveID
+    candidate: Literal["fix", "noop"] = "fix"
+    source: Literal["github-issues", "github-issue-snapshot"] = "github-issues"
 
 
 class Approve(Input):
@@ -74,13 +79,23 @@ class ActiveRun:
 
 
 class TeamService:
-    def __init__(self, config: TeamConfig, *, source=None, worker=None, workers=None):
+    def __init__(self, config: TeamConfig, *, source=None, worker=None, workers=None,
+                 pr_runner: PRReviewRunner | None = None):
         self.config = config
         app = config.github_app
         self.source = source if source is not None else GitHubIssues(
             config.repository, config.repository_id, app.installation_id, app.client_id, Path(app.private_key_file))
         self.enrollments = {item.number: item for item in config.replays}
-        cases = {item.case_id for item in self.enrollments.values()}
+        self.snapshot_enrollment: tuple[ReviewedReplay, dict] | None = None
+        if config.canonical_datasette:
+            snapshot = datasette_snapshot_source(config.team_id)
+            self.snapshot_enrollment = (
+                ReviewedReplay(number=snapshot["number"], github_id=snapshot["github_id"], case_id=DATASETTE_SORT_CASE),
+                snapshot,
+            )
+        self.pr_runner = pr_runner
+        self.source_is_fixture = source is not None
+        cases = {item.case_id for item in self.enrollments.values()} - ACTIVE_CASES
         if worker is not None:
             if workers is not None or len(cases) != 1:
                 raise ValueError("A single injected worker requires one reviewed case")
@@ -89,7 +104,7 @@ class TeamService:
             raise ValueError("Injected workers must match the reviewed cases")
         self.workers = dict(workers) if workers is not None else {
             item.case_id: PodmanWorker(item.worker_image_id, config.team_id, item.case_id, shared_slot=config.version == 2)
-            for item in self.enrollments.values()
+            for item in self.enrollments.values() if item.case_id in cases
         }
         self.proposals: dict[str, Proposal] = {}
         self.approvals: dict[str, tuple[dict, Proposal]] = {}
@@ -178,6 +193,10 @@ class TeamService:
             return blocked
         if enrollment is None:
             return {"status": "UNAVAILABLE", "reason": "NO_REVIEWED_ISSUE"}
+        if enrollment.case_id in ACTIVE_CASES:
+            if self.pr_runner is None:
+                return {"status": "UNAVAILABLE", "reason": "SYNAPSE_REVIEW_RUNTIME_NOT_CONFIGURED"}
+            return self.pr_runner.status(enrollment.case_id)
         if enrollment.worker_image_id is None:
             return {"status": "UNAVAILABLE", "reason": "WORKER_IMAGE_NOT_CONFIGURED"}
         case = enrollment.case_id
@@ -211,13 +230,37 @@ class TeamService:
             raise HTTPException(503, "GitHub Issues source is unavailable") from exc
 
     def public_issue(self, issue):
+        curated = self.config.curated(issue["number"], issue["id"])
         return {**{key: issue[key] for key in ("number", "title", "state", "url", "updated_at")},
-                "eligibility": "CURATED" if self.config.curated(issue["number"], issue["id"]) else "METADATA_ONLY"}
+                "eligibility": "CURATED" if curated else "METADATA_ONLY",
+                **({"case_id": self.enrollments[issue["number"]].case_id} if curated else {})}
 
     def provenance(self, issue):
         return {"kind": "github-issue", "team_id": self.config.team_id, "repository": self.config.repository,
                 "repository_id": self.config.repository_id, "github_id": issue["id"], "fetched_at": utc_now(),
                 **{key: issue[key] for key in ("number", "title", "state", "url", "updated_at")}}
+
+    async def select_issue(self, body: Select):
+        # An issue number is scoped to its source. Never treat a failed
+        # tracking lookup as a reason to try the official snapshot, or vice versa.
+        if body.source == SNAPSHOT_KIND:
+            if self.snapshot_enrollment is not None:
+                reviewed, snapshot = self.snapshot_enrollment
+                if body.issue_number == reviewed.number:
+                    return reviewed, snapshot.copy()
+            raise HTTPException(409, "This issue has no reviewed GitHub issue snapshot")
+        reviewed = self.enrollments.get(body.issue_number)
+        if reviewed is None:
+            raise HTTPException(409, "This issue has no reviewed functional recipe")
+        issue = await self.source_read(self.source.get_issue, body.issue_number)
+        if issue is None:
+            raise HTTPException(404, "Issue not found in the configured repository")
+        if (issue["number"], issue["id"]) != (reviewed.number, reviewed.github_id):
+            raise HTTPException(409, "GitHub issue identity does not match the reviewed issue")
+        source = self.provenance(issue)
+        if reviewed.case_id in ACTIVE_CASES and self.source_is_fixture:
+            source["kind"] = "local-qa-fixture"
+        return reviewed, source
 
     async def run(self, record, active, owner):
         result = None
@@ -229,8 +272,14 @@ class TeamService:
             probe = self.probes.get(case)
             if probe is not None and not probe.done():
                 await asyncio.wait((probe,))
-            observed = await asyncio.to_thread(self.workers[case].observe, record["run_id"], active.stop)
-            verdict = verify_job(observed, case)
+            if case in ACTIVE_CASES:
+                if self.pr_runner is None:
+                    raise WorkerError("SYNAPSE_REVIEW_RUNTIME_NOT_CONFIGURED")
+                review = record["review"]
+                verdict = await self.pr_runner.run(review, review_digest(review), stop=active.stop)
+            else:
+                observed = await asyncio.to_thread(self.workers[case].observe, record["run_id"], active.stop)
+                verdict = verify_job(observed, case)
             result = {**verdict, "run_id": record["run_id"]}
         except WorkerError as exc:
             code = getattr(exc, "reason", "")
@@ -267,10 +316,15 @@ class TeamService:
         @router.get("")
         async def info():
             identity = {"team_id": config.team_id, "repository": config.repository, "source": "github-issues"}
-            if config.version == 1:
+            if config.version == 1 and self.snapshot_enrollment is None:
                 return {**identity, "worker": await self.worker_status(next(iter(self.enrollments.values()), None))}
             cases = [{"issue_number": item.number, "case_id": item.case_id, "worker": await self.worker_status(item)}
                      for item in self.enrollments.values()]
+            if self.snapshot_enrollment is not None:
+                item, snapshot = self.snapshot_enrollment
+                cases.append({"issue_number": item.number, "case_id": item.case_id, "source": SNAPSHOT_KIND,
+                              "repository": snapshot["repository"], "repository_id": snapshot["repository_id"],
+                              "url": snapshot["url"], "worker": await self.worker_status(item)})
             # A later probe may have yielded while a trial occupied the shared
             # slot. Publish one global gate for the whole response, not stale
             # readiness from whichever case was probed first.
@@ -294,16 +348,19 @@ class TeamService:
             with self.review_slot():
                 self.proposals.pop(operator, None)
                 self.approvals.pop(operator, None)
-                reviewed = self.enrollments.get(body.issue_number)
-                if reviewed is None:
-                    raise HTTPException(409, "This issue has no reviewed functional recipe")
-                issue = await self.source_read(self.source.get_issue, body.issue_number)
-                if issue is None:
-                    raise HTTPException(404, "Issue not found in the configured repository")
-                if (issue["number"], issue["id"]) != (reviewed.number, reviewed.github_id):
-                    raise HTTPException(409, "GitHub issue identity does not match the reviewed issue")
-                source = self.provenance(issue)
-                review = review_case(reviewed.worker_image_id, reviewed.case_id)
+                reviewed, source = await self.select_issue(body)
+                if reviewed.case_id in ACTIVE_CASES:
+                    status = await self.worker_status(reviewed)
+                    if self.pr_runner is None or status["status"] != "READY":
+                        raise HTTPException(503, status["reason"])
+                    try:
+                        review = await self.pr_runner.review(reviewed.case_id, body.candidate)
+                    except DiscoveryUnavailable:
+                        raise HTTPException(503, "SYNAPSE_DISCOVERY_UNAVAILABLE") from None
+                else:
+                    if body.candidate != "fix":
+                        raise HTTPException(409, "No reviewed no-op is enrolled for this case")
+                    review = review_case(reviewed.worker_image_id, reviewed.case_id)
                 proposal_id = uuid4().hex
                 proposal_sha256 = digest({"schema": "patchtrial-team-proposal/v1", "proposal_id": proposal_id,
                                           "operator": operator, "source": source, "review": review})
@@ -318,8 +375,22 @@ class TeamService:
                 if (proposal is None or monotonic() >= proposal.expires or
                         (proposal.id, proposal.sha256) != (body.proposal_id, body.proposal_sha256)):
                     raise HTTPException(409, "Review the current pinned proposal before approving")
-                if (await self.worker_status(proposal.enrollment, fresh=True))["status"] != "READY" or self.stopping:
-                    raise HTTPException(503, "The pinned isolated worker is unavailable")
+                status = await self.worker_status(proposal.enrollment, fresh=True)
+                if status["status"] != "READY" or self.stopping:
+                    detail = status["reason"] if proposal.enrollment.case_id in ACTIVE_CASES else "The pinned isolated worker is unavailable"
+                    raise HTTPException(503, detail)
+                if proposal.enrollment.case_id in ACTIVE_CASES:
+                    if self.pr_runner is None:
+                        raise HTTPException(503, "SYNAPSE_REVIEW_RUNTIME_NOT_CONFIGURED")
+                    try:
+                        live = await self.pr_runner.synapse.review(proposal.enrollment.case_id)
+                        require_catalog(proposal.review["discovery"], live)
+                    except DiscoveryUnavailable:
+                        del self.proposals[operator]
+                        raise HTTPException(503, "SYNAPSE_DISCOVERY_UNAVAILABLE") from None
+                    except CatalogError:
+                        del self.proposals[operator]
+                        raise HTTPException(409, "STALE_SYNAPSE_CATALOG: Review the refreshed tool catalog") from None
                 if monotonic() >= proposal.expires:
                     raise HTTPException(409, "Review the current pinned proposal before approving")
                 approval = {"kind": "team-operator", "approval_id": uuid4().hex, "operator": operator,
@@ -347,7 +418,11 @@ class TeamService:
                     raise HTTPException(409, "A current one-use approval is required")
                 approval, proposal = entry
                 run_id = uuid4().hex
-                record = {"schema": "patchtrial-team-run/v1", "scope": SCOPE, "run_id": run_id,
+                if proposal.enrollment.case_id in ACTIVE_CASES:
+                    schema, scope = receipt_format(proposal.review)
+                else:
+                    schema, scope = "patchtrial-team-run/v1", SCOPE
+                record = {"schema": schema, "scope": scope, "run_id": run_id,
                           "case": {"id": proposal.enrollment.case_id}, "source": proposal.source, "review": proposal.review,
                           "approval": approval, "status": "RUNNING", "started_at": utc_now(),
                           "finished_at": None, "result": None, "reason": None}

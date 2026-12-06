@@ -21,12 +21,12 @@ export function ExpectedKanboardRows({ outcomes }: { outcomes: KanboardCompariso
   </table>;
 }
 
-function RehearsalTable({ rows, caption, kanboard }: {
-  rows: ReturnType<typeof presentTeamReceipt>["rehearsal"]; caption: string; kanboard: boolean;
+function RehearsalTable({ rows, caption, kanboard, candidate }: {
+  rows: ReturnType<typeof presentTeamReceipt>["rehearsal"]; caption: string; kanboard: boolean; candidate: string;
 }) {
   return <table className="team-observations judge-observations judge-rehearsal">
     <caption>{caption}</caption>
-    <thead><tr><th scope="col">{kanboard ? "Observation" : "Filter"}</th><th scope="col">Old commit</th><th scope="col">Fixed commit</th></tr></thead>
+    <thead><tr><th scope="col">{kanboard ? "Observation" : "Filter"}</th><th scope="col">Old commit</th><th scope="col">{candidate}</th></tr></thead>
     <tbody>{rows.map(({ label, category, baseline, reference }, index) =>
       <tr key={label} className={kanboard && index === 0 ? "judge-estimate" : undefined} data-category={category}>
         <th scope="row"><small>{category}</small><strong>{label}</strong></th>
@@ -48,6 +48,7 @@ export function ReceiptCard({ receipt, standalone = false, fresh = false, record
   const control = presentRecordedControl(receipt, recordedControl);
   const summary = prSummarySource(receipt);
   const title = view.source?.title ?? "Patch verdict";
+  const live = view.liveReview;
   const Heading = standalone ? "h1" : "h3";
   const href = receiptHref(view.id);
   return <article className="judge-receipt" aria-labelledby="receipt-title">
@@ -61,10 +62,22 @@ export function ReceiptCard({ receipt, standalone = false, fresh = false, record
       <span className="badge judge-badge" data-tone={view.status}>{view.status}</span>
     </div>
     <p className="judge-decision">{view.explanation}</p>
-    {view.rehearsalCaption && <RehearsalTable rows={view.rehearsal} caption={view.rehearsalCaption} kanboard={view.outcomes !== null} />}
+    {live && <section className="expectation team-operation" aria-label="Live replay evidence">
+      <strong>{live.localFixture ? "Local QA replay · tracking issue fixture" : "Live PR replay"}</strong>
+      <p>{live.candidate === "noop" ? "Same-tree no-op" : "Upstream fix"} · {live.appDispatches ?? "Unknown"} app dispatches</p>
+      <p>Generated MCP tool: {live.tool ? <code>{live.tool}</code> : "Not called"}{live.version && <> · Synapse {live.version}</>}</p>
+      {live.vendorTreeSha256 && <p>Pinned vendor tree SHA-256: <code>{live.vendorTreeSha256}</code></p>}
+      <details><summary>Approved and live catalog digests</summary><dl className="team-checks">
+        <div><dt>Approved catalog</dt><dd><code>{live.approved ?? "Not recorded"}</code></dd></div>
+        <div><dt>Live catalog</dt><dd><code>{live.live ?? "Unavailable"}</code></dd></div>
+      </dl></details>
+      {view.reason && <p>Verifier reason: <code>{view.reason}</code></p>}
+    </section>}
+    {view.rehearsalCaption && <RehearsalTable rows={view.rehearsal} caption={view.rehearsalCaption}
+      kanboard={view.outcomes !== null} candidate={view.pins[1].label} />}
     <div className="judge-sources" aria-label="Public upstream sources">
       {view.source && <a href={view.source.href} target="_blank" rel="noreferrer">Public GitHub issue <span aria-hidden="true">↗</span></a>}
-      {view.pins[1].href && <a href={view.pins[1].href} target="_blank" rel="noreferrer">Pinned fix <code>{view.pins[1].commit?.slice(0, 7)}</code> <span aria-hidden="true">↗</span></a>}
+      {view.pins[1].href && live?.candidate !== "noop" && <a href={view.pins[1].href} target="_blank" rel="noreferrer">Pinned fix <code>{view.pins[1].commit?.slice(0, 7)}</code> <span aria-hidden="true">↗</span></a>}
     </div>
     <div className="actions judge-actions">
       {!standalone && href && <a className="button team-link" href={href}>Open saved receipt</a>}
@@ -96,7 +109,8 @@ export function ReceiptCard({ receipt, standalone = false, fresh = false, record
               <td>{durationMs === null ? "Not recorded" : `${durationMs} ms`}</td>
             </tr>)}</tbody>
           </table>
-        </div>) : <p className="muted">No MCP calls were recorded for this receipt.</p>}
+        </div>) : live?.tool ? <p>Called <code>{live.tool}</code> after matching the live catalog. The complete exchange summary is in the downloadable receipt.</p>
+          : <p className="muted">No MCP calls were recorded for this receipt.</p>}
       </section>
       <section aria-label="Independent state read-back">
         <h3>Independent state read-back</h3>

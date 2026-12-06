@@ -2,21 +2,27 @@
 
 import { browserFetch } from "../lib/browser-session";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { reviewedCases, selectedWorker, type TeamWorker } from "../lib/team-cases";
+import { prepareProposal, proposalMatchesSelection, recentRunLabels, reviewedCases, selectedWorker, supportsCandidate,
+  type Candidate, type CaseSource, type RecentRun, type ReviewedCase, type TeamWorker } from "../lib/team-cases";
 import { isRecordedProjection, presentExecutionScope, receiptHref, type KanboardComparison } from "../lib/team-receipt";
 import { ExpectedKanboardRows, ReceiptCard } from "./team-receipt";
 
-type Issue = { number: number; title: string; state: string; eligibility: "CURATED" | "METADATA_ONLY" };
-type Page = { issues: Issue[]; page: number; has_more: boolean };
+type TrackingIssue = { number: number; title: string; state: string; case_id?: string; eligibility: "CURATED" | "METADATA_ONLY" };
+type Issue = TrackingIssue & ({ source: "github-issues" } | { source: "github-issue-snapshot"; url: string });
+type Page = { issues: TrackingIssue[]; page: number; has_more: boolean };
 
 type Review = {
   case_id?: string; baseline_commit?: string; base_commit?: string; reference_commit?: string;
   worker?: { image_id?: string }; assertions?: Record<string, Record<string, unknown>>; kanboard?: KanboardComparison;
   execution_scope?: unknown;
+  candidate?: Candidate;
+  discovery?: { synapse_cli_version?: string; catalog_sha256: string;
+    catalog: { tools: { name: string; inputSchema: unknown }[] } };
 };
-type Proposal = { proposal_id: string; proposal_sha256: string; review: Review; source: Issue };
+type Proposal = { proposal_id: string; proposal_sha256: string; review: Review;
+  source: Pick<TrackingIssue, "number" | "title" | "state"> };
 type Approval = { approval_id: string; approved_at: string };
-type Run = { run_id: string; issue_number: number; status: string; started_at: string };
+
 type Receipt = {
   run_id: string; status: string; approval?: object;
 };
@@ -68,6 +74,12 @@ function issueLink(repository: string, number?: number) {
   return `https://github.com/${slug}/issues${number ? `/${number}` : ""}`;
 }
 
+function pickerIssue(item: ReviewedCase): Issue {
+  return { number: item.issue_number, title: item.label, state: "", case_id: item.case_id, eligibility: "CURATED",
+    ...(item.source === "github-issue-snapshot" ? { source: item.source, url: item.url } : { source: item.source }),
+  };
+}
+
 function Workflow({ issue, approved, busy, receipt }: {
   issue: Issue | null; approved: boolean; busy: boolean; receipt: Receipt | null;
 }) {
@@ -100,21 +112,30 @@ function ReviewInputs({ review }: { review: Review }) {
     {scope && <section className="expectation team-operation" aria-label="Scope of approval">
       <strong>Scope of approval</strong>
       <p><b>Synapse-generated tool:</b> <code>{scope.tool}</code></p>
-      {scope.arguments && <p><b>Fixed integer arguments:</b> <code>task_id={scope.arguments.task_id}, column_id={scope.arguments.column_id}</code> · enforced by PatchTrial’s type adapter.</p>}
+      {scope.arguments && <p><b>Fixed integer arguments:</b> <code>task_id={scope.arguments.task_id}, column_id={scope.arguments.column_id}</code> · {review.discovery ? "enforced by PatchTrial before the generated tool call." : "enforced by PatchTrial’s type adapter."}</p>}
       <p><b>Operation:</b> {scope.operation}</p>
       <p><b>Reviewed {scope.steps.length === 1 ? "step" : "steps"}:</b> {scope.steps.map((step, index) =>
         <span key={`${index}-${step}`}>{index > 0 && " → "}<code>{step}</code></span>)}</p>
       <p className="muted">Only the pinned replay on disposable fixture copies. Not approval to merge or deploy.</p>
     </section>}
+    {review.discovery && <section className="expectation team-operation" aria-label="Live Synapse tool catalog">
+      <strong>Live Synapse tool catalog</strong>
+      <p>Synapse {review.discovery.synapse_cli_version ?? "version not recorded"} · {review.discovery.catalog.tools.map(({ name }, index) => <span key={name}>{index > 0 && " · "}<code>{name}</code></span>)}</p>
+      <p>Approval binds catalog SHA-256 <code>{review.discovery.catalog_sha256}</code>. A changed or unavailable catalog blocks the replay.</p>
+      <details><summary>Tool schemas and artifact digests</summary>
+        <pre>{JSON.stringify(review.discovery, null, 2)}</pre>
+      </details>
+    </section>}
     <dl>
       <div><dt>Recipe</dt><dd>{review.case_id || "Approved functional replay"}</dd></div>
       <div><dt>Baseline commit</dt><dd><code>{review.baseline_commit ?? review.base_commit ?? "Unavailable"}</code></dd></div>
       <div><dt>Reference commit</dt><dd><code>{review.reference_commit ?? "Unavailable"}</code></dd></div>
+      {review.candidate && <div><dt>Reviewed candidate</dt><dd>{review.candidate === "fix" ? "Upstream fix" : "Same-tree no-op"}</dd></div>}
       {review.worker?.image_id && <div><dt>Worker image</dt><dd><code>{review.worker.image_id}</code></dd></div>}
     </dl>
     {review.kanboard && <ExpectedKanboardRows outcomes={review.kanboard} />}
     {assertions && <>
-      {!review.kanboard && <table className="team-observations">
+      {!review.kanboard && !review.discovery && <table className="team-observations">
         <caption>Expected rows</caption>
         <thead><tr><th scope="col">Filter</th><th scope="col">Baseline</th><th scope="col">Reference</th></tr></thead>
         <tbody>
@@ -174,17 +195,23 @@ export function TeamWorkspace({ initial, brand, openDemo, sessionControl }: {
   const [issue, setIssue] = useState<Issue | null>(null);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [approval, setApproval] = useState<Approval | null>(null);
-  const [runs, setRuns] = useState<Run[]>([]);
+  const [runs, setRuns] = useState<RecentRun[]>([]);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [busy, setBusy] = useState("");
   const [sourceError, setSourceError] = useState("");
   const [actionError, setActionError] = useState("");
   const [historyError, setHistoryError] = useState("");
+  const [candidate, setCandidate] = useState<Candidate>("fix");
   const busyRef = useRef(false);
   const recordedOnly = team.source === "recorded-only";
   const cases = recordedOnly ? null : reviewedCases(team.reviewed_cases);
-  const worker = selectedWorker(team.worker, cases, issue?.number ?? null);
+  const currentReview = issue?.eligibility === "CURATED" ? prepareProposal(cases, issue, candidate) : null;
+  const worker = selectedWorker(team.worker, cases, currentReview ? issue?.number ?? null : null, issue?.source);
   const workerReady = worker?.status === "READY";
+
+  function isSelected(source: CaseSource, number: number) {
+    return issue?.source === source && issue.number === number;
+  }
 
   async function inbox(number: number, signal?: AbortSignal) {
     setLoading(true);
@@ -196,7 +223,7 @@ export function TeamWorkspace({ initial, brand, openDemo, sessionControl }: {
 
   async function history(signal?: AbortSignal) {
     try {
-      setRuns((await teamApi<{ runs: Run[] }>("/runs", undefined, signal)).runs);
+      setRuns((await teamApi<{ runs: RecentRun[] }>("/runs", undefined, signal)).runs);
       setHistoryError("");
     } catch (failure) { if (!signal?.aborted) setHistoryError(detail(failure)); }
   }
@@ -223,41 +250,50 @@ export function TeamWorkspace({ initial, brand, openDemo, sessionControl }: {
 
   function select(item: Issue) {
     setIssue(item);
+    setCandidate("fix");
     setProposal(null);
     setApproval(null);
     setReceipt(null);
     setActionError("");
   }
 
-  function propose(number: number) {
-    const picked = cases?.find((item) => item.issue_number === number);
-    if (!picked && (issue?.number !== number || issue.eligibility !== "CURATED")) return;
+  function propose(item: Issue) {
+    if (item.eligibility !== "CURATED") return;
+    const requestedCandidate = isSelected(item.source, item.number) ? candidate : "fix";
+    const request = prepareProposal(cases, item, requestedCandidate);
+    if (!request) return;
     void act("Loading the reviewed recipe…", async () => {
+      setIssue(item);
+      setCandidate(requestedCandidate);
       setProposal(null);
       setApproval(null);
       setReceipt(null);
-      if (issue?.number !== number) setIssue(null);
-      const reviewed = await teamApi<Proposal>("/proposals", { issue_number: number });
-      if (reviewed.source.number !== number || (picked && reviewed.review.case_id !== picked.case_id)) {
+      const reviewed = await teamApi<Proposal>("/proposals", request.payload);
+      if (!proposalMatchesSelection(reviewed, request, team.repository)) {
         throw new Error("The returned proposal did not match the selected reviewed case.");
       }
-      setIssue({ ...reviewed.source, eligibility: "CURATED" });
-      setProposal(reviewed);
       setTeam(await getTeam());
+      setIssue({ ...item, title: reviewed.source.title, state: reviewed.source.state, case_id: reviewed.review.case_id });
+      setProposal(reviewed);
     });
   }
 
   function approve() {
-    if (!proposal || approval) return;
+    if (!proposal || approval || !workerReady) return;
     void act("Recording operator approval…", async () => {
-      setApproval(await teamApi<Approval>("/approvals", {
-        proposal_id: proposal.proposal_id, proposal_sha256: proposal.proposal_sha256,
-      }));
+      try {
+        setApproval(await teamApi<Approval>("/approvals", {
+          proposal_id: proposal.proposal_id, proposal_sha256: proposal.proposal_sha256,
+        }));
+      } catch (failure) {
+        if (proposal.review.discovery && failure instanceof TeamError && [409, 503].includes(failure.status)) setProposal(null);
+        throw failure;
+      }
     });
   }
 
   function run() {
-    if (!approval) return;
+    if (!approval || !workerReady) return;
     void act("Running the reviewed replay…", async () => {
       setApproval(null);
       try {
@@ -291,11 +327,13 @@ export function TeamWorkspace({ initial, brand, openDemo, sessionControl }: {
         </div>
         {cases && <section className="team-case-picker" aria-labelledby="team-cases-title">
           <h3 id="team-cases-title">Reviewed cases</h3>
-          <p className="panel-description">Select a case to fetch its tracking issue and review the pinned replay.</p>
+          <p className="panel-description">Select a case to review its pinned replay.</p>
           {cases.length ? <ul className="team-issues">{cases.map((item) =>
-            <li key={item.case_id}><button type="button" aria-pressed={issue?.number === item.issue_number}
-              disabled={loading || !!busy} onClick={() => propose(item.issue_number)}>
-              <span><strong>{item.label}</strong><small>Tracking issue #{item.issue_number}</small></span>
+            <li key={`${item.source}:${item.issue_number}`}><button type="button"
+              aria-pressed={issue?.eligibility === "CURATED" && isSelected(item.source, item.issue_number)}
+              disabled={!!busy || (loading && item.source === "github-issues")} onClick={() => propose(pickerIssue(item))}>
+              <span><strong>{item.label}</strong><small>{item.source === "github-issue-snapshot"
+                ? `Public issue snapshot · ${item.repository} #${item.issue_number}` : `Tracking issue #${item.issue_number}`}</small></span>
               <span className="team-eligibility" data-ready={item.worker.status === "READY"}>
                 {item.worker.status === "READY" ? "Worker ready" : "Worker unavailable"}
               </span>
@@ -305,7 +343,8 @@ export function TeamWorkspace({ initial, brand, openDemo, sessionControl }: {
         {loading && <p role="status">Fetching issues…</p>}
         {!loading && !sourceError && page?.issues.length === 0 && <p className="panel-description">There are no GitHub issues on this page.</p>}
         <ul className="team-issues">
-          {page?.issues.map((item) => <li key={item.number}><button aria-pressed={issue?.number === item.number} disabled={!!busy} onClick={() => select(item)}>
+          {page?.issues.map((item) => <li key={item.number}><button aria-pressed={isSelected("github-issues", item.number)}
+            disabled={!!busy} onClick={() => select({ ...item, source: "github-issues" })}>
             <span><small>#{item.number} · {item.state}</small><strong>{item.title}</strong></span>
             <span className="team-eligibility" data-ready={item.eligibility === "CURATED"}>{item.eligibility === "CURATED" ? "Recipe ready" : "Source only"}</span>
           </button></li>)}
@@ -329,17 +368,29 @@ export function TeamWorkspace({ initial, brand, openDemo, sessionControl }: {
         </div>
         {!recordedOnly && worker && !workerReady && <div className="team-worker-status">
           <p className="muted">The isolated worker is unavailable. You can still review issues and open saved receipts.</p>
+          {worker.reason && <p><code>{worker.reason}</code></p>}
           <button className="button small" disabled={!!busy} onClick={() => void act("Checking worker…", async () => setTeam(await getTeam()))}>Check worker</button>
         </div>}
         {recordedOnly && team.recorded_review && <ReviewInputs review={team.recorded_review} />}
         {!recordedOnly && !issue && !receipt && <p className="panel-description">Select an issue to see its approved inputs and expected behavior.</p>}
-        {issue && <div className="team-selected"><h3>{issue.title}</h3><a href={issueLink(team.repository, issue.number)} target="_blank" rel="noreferrer">Open issue #{issue.number} on GitHub</a></div>}
+        {issue && <div className="team-selected"><h3>{issue.title}</h3><a href={issue.source === "github-issue-snapshot"
+          ? issue.url : issueLink(team.repository, issue.number)} target="_blank" rel="noreferrer">Open issue #{issue.number} on GitHub</a></div>}
         {issue?.eligibility === "METADATA_ONLY" && !receipt && <p className="panel-description">This issue has no reviewed replay. Ask your administrator to link an approved recipe.</p>}
-        {issue?.eligibility === "CURATED" && !proposal && !receipt && <button className="button" disabled={!!busy} onClick={() => propose(issue.number)}>Review replay</button>}
+        {issue?.eligibility === "CURATED" && !approval && !receipt && (!proposal || supportsCandidate(currentReview?.caseId)) && <div className="actions">
+          {supportsCandidate(currentReview?.caseId) && <label>Candidate <select value={candidate} disabled={!!busy}
+            onChange={(event) => {
+              setCandidate(event.target.value === "noop" ? "noop" : "fix");
+              setProposal(null);
+              setActionError("");
+            }}>
+            <option value="fix">Upstream fix</option><option value="noop">Same-tree no-op</option>
+          </select></label>}
+          {!proposal && <button className="button" disabled={!!busy || !currentReview} onClick={() => propose(issue)}>Review replay</button>}
+        </div>}
         {proposal && !receipt && <><ReviewInputs review={proposal.review} /><details><summary>Proposal digest</summary><code>{proposal.proposal_sha256}</code></details>
           <div className="actions">
             <button className="button" disabled={!!busy || Boolean(approval || receipt) || !workerReady} onClick={approve}>Approve replay</button>
-            <button className="button primary" disabled={!!busy || !approval} onClick={run}>Run in isolated worker</button>
+            <button className="button primary" disabled={!!busy || !approval || !workerReady} onClick={run}>Run in isolated worker</button>
           </div>
         </>}
         {busy && <p role="status" className="status-line">{busy}</p>}
@@ -355,11 +406,15 @@ export function TeamWorkspace({ initial, brand, openDemo, sessionControl }: {
       <div className="panel-head"><h2 id="team-history-title">Recent runs</h2><button className="button small" disabled={!!busy} onClick={() => void history()}>Refresh runs</button></div>
       {historyError && <p role="alert" className="failure">{historyError}</p>}
       {!runs.length && !historyError && <p className="muted">Saved runs will appear here after the first replay.</p>}
-      <ul>{runs.map((item) => { const href = receiptHref(item.run_id); return <li key={item.run_id}>
-        <span><strong>Issue #{item.issue_number}</strong><small>{new Date(item.started_at).toLocaleString()}</small></span>
-        <span className="badge" data-tone={item.status}>{item.status}</span>
-        {href && !busy ? <a className="button team-link" href={href}>View receipt</a> : <button className="button small" disabled>View receipt</button>}
-      </li>; })}</ul>
+      <ul>{runs.map((item) => {
+        const href = receiptHref(item.run_id);
+        const { title, sourceIssue } = recentRunLabels(item);
+        return <li key={item.run_id}>
+          <span><strong>{title}</strong><small>{sourceIssue && `${sourceIssue} · `}{new Date(item.started_at).toLocaleString()}</small></span>
+          <span className="badge" data-tone={item.status}>{item.status}</span>
+          {href && !busy ? <a className="button team-link" href={href}>View receipt</a> : <button className="button small" disabled>View receipt</button>}
+        </li>;
+      })}</ul>
     </section>
   </main>;
 }
