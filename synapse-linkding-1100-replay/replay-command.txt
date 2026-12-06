@@ -1,0 +1,16 @@
+PatchTrial — reproduce Linkding PR #1100
+
+Use Linux ARM64 with CPython 3.13.5 and unprivileged user namespaces. See the
+prerequisites in https://github.com/DegenerateUSER/patchtrial/blob/8e1dd2f74d32c2988c0ec6796293aa79d2718560/scripts/linkding-1100/README.md
+
+Prepare the source checkout once:
+git clone https://github.com/DegenerateUSER/patchtrial.git
+cd patchtrial
+git checkout --detach 8e1dd2f74d32c2988c0ec6796293aa79d2718560
+
+From that checkout, run all three controls with one command. Choose a new
+evidence path outside the checkout if the path below is already in use.
+python3 -I -B scripts/linkding-1100/clean_replay.py --accept-fixed-read-only --evidence ../linkding-1100-evidence
+
+Exit 0 means the fix and both expected HOLD controls verified offline.
+The evidence directory contains the three receipts, SHA256SUMS, and summary.json.

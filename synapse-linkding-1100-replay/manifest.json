@@ -1,0 +1,36 @@
+{
+  "command": "python3 -I -B scripts/linkding-1100/clean_replay.py --accept-fixed-read-only --evidence ../linkding-1100-evidence",
+  "receipts": [
+    {
+      "bundle_dispatches": 2,
+      "case": "linkding-1100",
+      "control": "fix",
+      "file": "linkding-1100-replay-fix-receipt.json",
+      "mcp_calls": 1,
+      "reason": "ORDERED_BUNDLE_LIST_MATCHES_SQLITE",
+      "sha256": "d21080e73d5bf6210dfa925fc21b256822069bfa7ce5a5022184ceb1d42f07a6",
+      "status": "VERIFIED"
+    },
+    {
+      "bundle_dispatches": 2,
+      "case": "linkding-1100",
+      "control": "noop",
+      "file": "linkding-1100-replay-noop-receipt.json",
+      "mcp_calls": 0,
+      "reason": "SAME_TREE_ROUTE_ABSENT",
+      "sha256": "56e2c53c81b692453053b2526e618e249877304d62c09347ba9955a6ec87fd7f",
+      "status": "HOLD"
+    },
+    {
+      "bundle_dispatches": 0,
+      "case": "linkding-1100",
+      "control": "stale",
+      "file": "linkding-1100-replay-stale-receipt.json",
+      "mcp_calls": 0,
+      "reason": "STALE_SYNAPSE_CATALOG",
+      "sha256": "8c684d4a4087be7e4cd8e9e5f97dc885c6facc56ed32bf09733f8ff1ce1a040f",
+      "status": "HOLD"
+    }
+  ],
+  "release_commit": "8e1dd2f74d32c2988c0ec6796293aa79d2718560"
+}
