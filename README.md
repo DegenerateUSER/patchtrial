@@ -1,5 +1,15 @@
 # PatchTrial
 
+## Vibe-a-thon judging
+
+- [Pitch deck (PDF)](docs/judging/patchtrial-pitch.pdf)
+- [70-second recorded demo (MP4)](https://raw.githubusercontent.com/DegenerateUSER/patchtrial/main/docs/judging/patchtrial-demo.mp4)
+- [Source snapshot at submission](https://github.com/DegenerateUSER/patchtrial/tree/120b28664de489bb5f03a0890db5392bff7383f6)
+
+The walkthrough shows the recorded Kanboard receipt and a rejected comparator control. In separate live QA, Kanboard #5376 and Datasette #1681 each went from a GitHub issue through named browser approval to a verified receipt in rootless Podman. Both receipts passed seven checks and matched their original downloads after restart.
+
+The deck, recording and current `main` are available for the December 6 follow-up. The link above preserves the original source snapshot.
+
 **The alert went green. The customer was still stuck.** PatchTrial replays an approved activation case on three disposable builds of a sample SaaS. A patch that hides the error returns `200 OK` but gets rejected because no workspace was saved. A corrected candidate passes only after both attempts leave exactly one active, correctly owned workspace. This is an incident-specific verification result, not permission to merge.
 
 For the private team workflow, see [Connect a GitHub issue inbox](TEAM-CONSOLE.md).
