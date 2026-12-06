@@ -1,3 +1,5 @@
+import { browserFetch } from "./browser-session";
+
 export type Incident = {
   id: string;
   title: string;
@@ -57,7 +59,7 @@ type Endpoint = "cases" | "proposals" | "alert-proposals" | "approvals" | "trial
 
 export async function fetchApi<T>(endpoint: Endpoint, payload?: Record<string, string> | string, signal?: AbortSignal): Promise<T> {
   const body = typeof payload === "string" ? payload : JSON.stringify(payload);
-  const response = await fetch(`/api/${endpoint}`, {
+  const response = await browserFetch(`/api/${endpoint}`, {
     method: body === undefined ? "GET" : "POST",
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body,

@@ -79,7 +79,23 @@ def main():
     verify = actions.add_parser("verify", parents=[common], help="Replay after reviewing the diff and expected outcome")
     verify.add_argument("--reviewed-sha256", required=True, help="Copy from candidate review after reviewing the diff")
     verify.add_argument("--draft-pr", type=Path, help="Create a local Markdown file only upon verification")
+    receipt = commands.add_parser("verify-receipt", help="Recompute a saved team receipt locally; no replay or network")
+    receipt.add_argument("receipt", type=Path, help="An unmodified downloaded JSON receipt")
+    receipt.add_argument("--sha256", required=True, help="Independently recorded SHA-256 of the exact download bytes")
+    receipt.add_argument("--format", choices=("json", "markdown"), default="json", help="Markdown omits private fields")
     args = parser.parse_args()
+    if args.command == "verify-receipt":
+        from .offline_receipt import ReceiptCheckError, read_receipt, verify_receipt
+
+        try:
+            checked = verify_receipt(read_receipt(args.receipt), args.sha256)
+        except ReceiptCheckError as exc:
+            parser.error(str(exc))
+        if args.format == "markdown":
+            print(checked.markdown, end="")
+        else:
+            print(json.dumps(checked.report(), indent=2, sort_keys=True))
+        return 0
     if args.command == "operators":
         from .operators import create_operator_file
         try:

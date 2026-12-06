@@ -72,7 +72,10 @@ class Operators:
         except ValueError:
             return None
         name, _, token = names_and_tokens.partition(":")
-        if not operator_name(name) or not TOKEN.fullmatch(token):
+        return self.authenticate_credentials(name, token)
+
+    def authenticate_credentials(self, name, token):
+        if not operator_name(name) or not isinstance(token, str) or not TOKEN.fullmatch(token):
             return None
         expected = self._digests.get(name, bytes(32))
         authorized = compare_digest(sha256(token.encode("ascii")).digest(), expected)

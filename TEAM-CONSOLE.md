@@ -2,9 +2,24 @@
 
 ## Report, review, run
 
-Report bugs in the team's connected GitHub repository. After signing in to PatchTrial with a named operator credential, open **Team issue inbox** and refresh the source. Each issue shows whether the administrator has enrolled a reviewed replay recipe.
+Report bugs in the team's connected GitHub repository. On the PatchTrial sign-in screen, use the reviewer name and password provided by your administrator. Open **Team issue inbox** and refresh the source. Each issue shows whether the administrator has enrolled a reviewed replay recipe. The browser session is confined to the tab and expires after four hours. Select **Sign out** in the console header to end it. API clients can still authenticate with the existing operator credential over the private connection.
 
 For an eligible issue, open **Review replay**. The screen shows the baseline and reference commits, the pinned worker image, and the expected observations. Approve that plan and start the isolated replay. The evidence view records the independent checks and who approved the run. Download the JSON receipt for the exact recorded evidence.
+
+## Check a downloaded receipt offline
+
+Save the exact downloaded JSON bytes and the expected `X-Receipt-SHA256` from the download through a trusted channel. From a local checkout containing the pinned fixtures, run:
+
+```sh
+python -m patchtrial verify-receipt /path/to/receipt.json --sha256 "$EXPECTED_SHA256"
+python -m patchtrial verify-receipt /path/to/receipt.json --sha256 "$EXPECTED_SHA256" --format markdown
+```
+
+Use a regular local file and an exact 64-digit lowercase SHA-256. The checker opens the file read-only. It recomputes the saved proposal and approval digests, compares the review to the built-in pins, and evaluates the retained observations against the local fixtures. Supported inputs are complete Datasette receipts and typed Kanboard team receipts. A consistent `HOLD` with sufficient evidence exits 0 with verdict `HOLD`; malformed, unsupported, incomplete, inconsistent, or digest-mismatched files are rejected with no summary. Archived demo projections are not team receipts.
+
+Offline checks do not rerun the applications, prove the worker's isolation or identity, validate who signed in, or establish that a receipt came from GitHub or the private journal. A hash from the same potentially modified file is not an independent reference. The browser's **PR summary** uses the same checker on saved journal bytes and copies Markdown only; it does not create or submit a PR. The text omits private tracker, reviewer, approval, run, worker and filesystem details.
+
+## Reviewed replay flow
 
 ```mermaid
 flowchart LR

@@ -11,7 +11,7 @@
       "npm --prefix frontend run typecheck"
     ],
     "test": [
-      "node --test frontend/tests/team-receipt.test.mjs frontend/tests/team-cases.test.mjs",
+      "node --test frontend/tests/*.test.mjs",
       "unset PYTHONPATH PYTHONHOME; exec .venv/bin/python -m unittest discover -s tests -p 'test_*.py' -q"
     ],
     "start": "unset PYTHONPATH PYTHONHOME; exec .venv/bin/python -m uvicorn --factory patchtrial.web:create_app --host 127.0.0.1 --port 18769 --no-proxy-headers --no-access-log",

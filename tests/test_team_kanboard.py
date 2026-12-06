@@ -81,7 +81,7 @@ class TeamKanboardTests(unittest.TestCase):
 
     def test_typed_call_must_match_pinned_arguments_php_stdout_and_read_back(self):
         for field, value in [("arguments", {"task_id": True, "column_id": 2}),
-                             ("duration_ms", -1), ("output", {"time_estimated": 5})]:
+                             ("bridge_http", 200.0), ("duration_ms", -1), ("output", {"time_estimated": 5})]:
             with self.subTest(field=field):
                 envelope = capture()
                 envelope["captures"]["baseline"]["calls"][0][field] = value

@@ -8,6 +8,7 @@ import sqlite3
 from tempfile import TemporaryDirectory
 from threading import Event
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -260,3 +261,35 @@ class TeamApiTests(unittest.TestCase):
             proposal = self.select(client)
             self.assertEqual(proposal["source"]["title"], title)
             self.assertNotIn("not part of receipt", json.dumps(proposal))
+
+    def test_pr_summary_requires_membership_recomputes_and_leaves_saved_receipt_unchanged(self):
+        hidden_title = "private-only sentinel title"
+        self.source.issue = {**ISSUE, "title": hidden_title}
+        self.worker.observation = sample_envelope()
+        with self.client() as client:
+            approved = self.approve(client, self.select(client))
+            trial = client.post(API + "/trials", json={"approval_id": approved["approval_id"]}, auth=self.alice)
+            self.assertEqual(trial.status_code, 200)
+            run_id = trial.json()["run_id"]
+            prefix = API + f"/runs/{run_id}"
+            receipt = client.get(prefix + "/download", auth=self.alice)
+            self.assertEqual(receipt.status_code, 200)
+            route = prefix + "/pr-summary"
+            self.assertEqual(client.get(route).status_code, 401)
+            self.assertEqual(client.get(route, auth=self.outsider).status_code, 403)
+            response = client.get(route, auth=self.alice)
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.headers["Cache-Control"], "no-store")
+            self.assertEqual(set(response.json()), {"markdown"})
+            summary = response.json()["markdown"]
+            self.assertIn("VERIFIED (7/7 checks passed)", summary)
+            for private in (hidden_title, approved["approval_id"], run_id, IMAGE):
+                self.assertNotIn(private, summary)
+            self.assertEqual(client.get(prefix + "/download", auth=self.alice).content, receipt.content)
+            altered = receipt.json()
+            altered["result"]["checks"]["reference_matches"] = False
+            with patch.object(TeamService, "read_run", return_value=json.dumps(altered).encode()):
+                refused = client.get(route, auth=self.alice)
+                self.assertEqual(refused.status_code, 409)
+                self.assertNotIn(hidden_title, refused.text)
+                self.assertNotIn("markdown", refused.json())

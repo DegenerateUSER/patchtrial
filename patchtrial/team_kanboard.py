@@ -3,11 +3,11 @@ from hashlib import sha256
 
 from benchmarks import kanboard
 
-from .benchmark_verdict import SCHEMA as COMPARISON_SCHEMA, evaluate
+from .benchmark_verdict import SCHEMA as COMPARISON_SCHEMA, evaluate, loads_evidence_json
 from .fixtures import digest
 from .kanboard_tool_pin import ADAPTER, ADAPTER_SHA256, CONTRACT, CONTRACT_SHA256, SERVER, SERVER_SHA256, tool_provenance, verified_source
 from .synapse_capture import KANBOARD_TOOL, SYNAPSE_VERSION, kanboard_move_arguments
-from .team_worker import HEX_256, WorkerError, _parse_json, _record, _valid_pin
+from .team_worker import HEX_256, WorkerError, _record, _valid_pin
 
 
 COMMITS = {"baseline": kanboard.BASELINE, "reference": kanboard.REFERENCE}
@@ -84,13 +84,21 @@ def _text(value, reason):
     return raw
 
 
+def _evidence_json(raw, reason):
+    try:
+        return loads_evidence_json(raw)
+    except (ValueError, RecursionError):
+        raise WorkerError(reason) from None
+
+
 def _call(capture):
     calls = capture.get("calls")
     if type(calls) is not list or len(calls) != 1:
         raise WorkerError("TOOL_CALL_MISMATCH")
     call = _record(calls[0])
     if (call.keys() != {"step", "tool", "bridge_http", "cli", "arguments", "duration_ms", "output"}
-            or (call["step"], call["tool"], call["bridge_http"]) != (kanboard.MOVE_STEP, KANBOARD_TOOL, 200)):
+            or (call["step"], call["tool"]) != (kanboard.MOVE_STEP, KANBOARD_TOOL)
+            or type(call["bridge_http"]) is not int or call["bridge_http"] != 200):
         raise WorkerError("TOOL_CALL_MISMATCH")
     args, duration = _record(call["arguments"]), call["duration_ms"]
     if (args != kanboard_move_arguments() or any(type(value) is not int for value in args.values())
@@ -101,7 +109,7 @@ def _call(capture):
             or cli["transport"] != "local-php-cli" or type(cli["exit_code"]) is not int or cli["exit_code"] != 0
             or sha256(_text(cli["stdout"], "TOOL_CALL_MISMATCH")).hexdigest() != cli["stdout_sha256"]):
         raise WorkerError("TOOL_CALL_MISMATCH")
-    stdout = _parse_json(_text(cli["stdout"], "TOOL_CALL_MISMATCH"), "TOOL_CALL_MISMATCH")
+    stdout = _evidence_json(_text(cli["stdout"], "TOOL_CALL_MISMATCH"), "TOOL_CALL_MISMATCH")
     output = _record(call["output"])
     if type(stdout) is not dict or digest(stdout) != digest(output):
         raise WorkerError("TOOL_CALL_MISMATCH")
@@ -113,7 +121,7 @@ def _database(capture, key):
     if observation.keys() != {"raw", "state"}:
         raise WorkerError("APP_OBSERVATION_MISMATCH")
     raw = _text(observation["raw"], "APP_OBSERVATION_MISMATCH")
-    state = _parse_json(raw, "APP_OBSERVATION_MISMATCH")
+    state = _evidence_json(raw, "APP_OBSERVATION_MISMATCH")
     if type(state) is not dict or digest(state) != digest(observation["state"]):
         raise WorkerError("APP_OBSERVATION_MISMATCH")
     return state

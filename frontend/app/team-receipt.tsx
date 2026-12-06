@@ -1,4 +1,7 @@
 import { hoursText, presentRecordedControl, presentTeamReceipt, receiptHref, type KanboardComparison } from "../lib/team-receipt";
+import { prSummarySource } from "../lib/team-pr-summary";
+import { TeamPrSummary } from "./team-pr-summary";
+import { DownloadLink } from "./download-link";
 
 function truth(value: boolean | undefined) {
   return value === undefined ? "Not recorded" : value ? "Yes" : "No";
@@ -43,6 +46,7 @@ export function ReceiptCard({ receipt, standalone = false, fresh = false, record
 }) {
   const view = presentTeamReceipt(receipt);
   const control = presentRecordedControl(receipt, recordedControl);
+  const summary = prSummarySource(receipt);
   const title = view.source?.title ?? "Patch verdict";
   const Heading = standalone ? "h1" : "h3";
   const href = receiptHref(view.id);
@@ -64,8 +68,10 @@ export function ReceiptCard({ receipt, standalone = false, fresh = false, record
     </div>
     <div className="actions judge-actions">
       {!standalone && href && <a className="button team-link" href={href}>Open saved receipt</a>}
-      {view.id && view.status !== "RUNNING" && <a className="button team-link" href={`/api/team/runs/${view.id}/download`}>Download JSON receipt</a>}
+      {view.id && view.status !== "RUNNING" && <DownloadLink className="button team-link"
+        href={`/api/team/runs/${view.id}/download`} filename={`patchtrial-team-${view.id}.json`}>Download JSON receipt</DownloadLink>}
       {standalone && <span className="muted">Share this address within the local demo.</span>}
+      {summary && <TeamPrSummary key={`${summary.caseId}:${summary.runId}`} runId={summary.runId} />}
     </div>
     <details className="judge-details">
       <summary>How we know</summary>

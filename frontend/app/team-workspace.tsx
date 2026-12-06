@@ -1,5 +1,6 @@
 "use client";
 
+import { browserFetch } from "../lib/browser-session";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { reviewedCases, selectedWorker, type TeamWorker } from "../lib/team-cases";
 import { isRecordedProjection, presentExecutionScope, receiptHref, type KanboardComparison } from "../lib/team-receipt";
@@ -32,7 +33,7 @@ class TeamError extends Error {
 }
 
 async function teamApi<T>(path = "", payload?: Record<string, string | number>, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(`/api/team${path}`, {
+  const response = await browserFetch(`/api/team${path}`, {
     cache: "no-store", signal, method: payload ? "POST" : "GET",
     headers: payload ? { "Content-Type": "application/json" } : undefined,
     body: payload ? JSON.stringify(payload) : undefined,
@@ -134,7 +135,7 @@ async function loadReceipt(id: string, signal?: AbortSignal): Promise<Receipt> {
   return saved;
 }
 
-export function SavedTeamReceipt({ id, brand }: { id: string | null; brand: ReactNode }) {
+export function SavedTeamReceipt({ id, brand, sessionControl }: { id: string | null; brand: ReactNode; sessionControl?: ReactNode }) {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [error, setError] = useState("");
   const [control, setControl] = useState<unknown>(null);
@@ -154,7 +155,9 @@ export function SavedTeamReceipt({ id, brand }: { id: string | null; brand: Reac
     return () => abort.abort();
   }, [id]);
   return <main className="console team-console judge-page">
-    <header className="topbar">{brand}<a className="button team-link" href="/#team-history">Back to Recent runs</a></header>
+    <header className="topbar">{brand}<div className="topbar-end">
+      <a className="button team-link" href="/#team-history">Back to Recent runs</a>{sessionControl}
+    </div></header>
     {!id ? <p role="alert" className="failure">Invalid receipt link. Open a saved run from Recent runs.</p> : error
       ? <p role="alert" className="failure">{error}</p> : receipt
         ? <ReceiptCard receipt={receipt} standalone recordedControl={control} />
@@ -162,7 +165,9 @@ export function SavedTeamReceipt({ id, brand }: { id: string | null; brand: Reac
   </main>;
 }
 
-export function TeamWorkspace({ initial, brand, openDemo }: { initial: Team; brand: ReactNode; openDemo: () => void }) {
+export function TeamWorkspace({ initial, brand, openDemo, sessionControl }: {
+  initial: Team; brand: ReactNode; openDemo: () => void; sessionControl?: ReactNode;
+}) {
   const [team, setTeam] = useState(initial);
   const [page, setPage] = useState<Page | null>(null);
   const [loading, setLoading] = useState(true);
@@ -271,6 +276,7 @@ export function TeamWorkspace({ initial, brand, openDemo }: { initial: Team; bra
     <header className="topbar">{brand}<div className="topbar-end">
       <span className="mode">{team.team_id}</span>
       {!recordedOnly && <button className="button small" disabled={!!busy} onClick={openDemo}>Demo fixtures</button>}
+      {sessionControl}
     </div></header>
     <div className="intro team-intro">
       <div><h1>{recordedOnly ? "Recorded evidence" : "Team issue inbox"}</h1>

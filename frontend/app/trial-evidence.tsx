@@ -1,4 +1,5 @@
 import type { BuildRun, Trial } from "../lib/trial";
+import { DownloadLink } from "./download-link";
 
 const builds: Record<BuildRun["build"], string> = {
   original: "Original build", fake: "False-green patch", corrected: "Corrected patch",
@@ -43,7 +44,8 @@ export function TrialEvidence({ result }: { result: Trial | null }) {
         </div>
         {result.notes.length > 0 && <p className="evidence-note">{result.notes.join(" ")}</p>}
         <div className="actions">
-          <a className="button" href={`/api/runs/${encodeURIComponent(result.run_id)}/download`}>Download JSON evidence</a>
+          <DownloadLink className="button" href={`/api/runs/${encodeURIComponent(result.run_id)}/download`}
+            filename={`patchtrial-${result.run_id}.json`}>Download JSON evidence</DownloadLink>
         </div>
         <details id="trace" className="trace">
           <summary>Synapse MCP trace &amp; digests</summary>

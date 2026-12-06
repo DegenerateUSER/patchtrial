@@ -21,6 +21,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import ClientDisconnect
 
 from .alerts import MAX_ALERT_BYTES, MalformedAlert, example_notification, parse_import
+from .browser_session import BrowserSessions, login_fields
 from .engine import run_trial
 from .fixtures import CASES, MODE, Approval, Proposal, alert_for, approve, digest, propose
 from .generate import OUTPUT
@@ -131,6 +132,7 @@ def create_app(*, planner: LocalPlanner | None = None, console_dir: Path = CONSO
     if assets.is_dir():
         app.mount("/_next/static", StaticFiles(directory=assets), name="next-assets")
     reviews: dict[str | None, Review] = {}
+    sessions = BrowserSessions()
     busy = False
     mode = MODE if planner is None else planner.mode
     scope = SCOPE if operators is None else "authenticated-synthetic"
@@ -154,23 +156,56 @@ def create_app(*, planner: LocalPlanner | None = None, console_dir: Path = CONSO
         origin = request.headers.get("origin")
         expected = f"{request.url.scheme}://{request.url.netloc}"
         site = request.headers.get("sec-fetch-site")
+        browser = site is not None or "sec-fetch-mode" in request.headers
+        path = request.url.path
         if request.method == "POST" and ((origin is not None and origin != expected)
                                          or site not in (None, "none", "same-origin")):
             return JSONResponse({"detail": "Use the local same-origin console"}, status_code=403)
         request.state.operator = None
-        if operators is not None and request.url.path != "/api/health":
+        if operators is not None:
             values = request.headers.getlist("authorization")
-            name = operators.authenticate(values[0]) if len(values) == 1 else None
-            if name is None:
-                return JSONResponse({"detail": "An operator credential is required"}, status_code=401,
-                                    headers={"WWW-Authenticate": 'Basic realm="PatchTrial", charset="UTF-8"',
-                                             "Cache-Control": "no-store"})
+            authorization = values[0] if len(values) == 1 else ""
+            name = sessions.authenticate(authorization, expected)
+            if name is None and not browser:
+                name = operators.authenticate(authorization)
             request.state.operator = name
+            # Only the compiled browser shell and its static assets are public.
+            # All workspace and receipt data still come from protected API routes.
+            shell = browser and request.method in ("GET", "HEAD") and (path == "/" or path.startswith("/_next/static/"))
+            if name is None and not shell and path not in ("/api/health", "/api/session"):
+                headers = {"Cache-Control": "no-store"}
+                if not browser:
+                    headers["WWW-Authenticate"] = 'Basic realm="PatchTrial", charset="UTF-8"'
+                return JSONResponse({"detail": "An operator credential is required"}, status_code=401, headers=headers)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers.setdefault("Content-Security-Policy", POLICY)
         return response
+
+    @app.get("/api/session")
+    async def session_info(request: Request):
+        return {"required": operators is not None, "signed_in": request.state.operator is not None}
+
+    @app.post("/api/session")
+    async def sign_in(request: Request):
+        if operators is None:
+            raise HTTPException(404, "Reviewer sign-in is unavailable.")
+        expected = f"{request.url.scheme}://{request.url.netloc}"
+        if request.headers.get("origin") != expected:
+            raise HTTPException(403, "Use the local same-origin console.")
+        name, password = await login_fields(request)
+        if not operators.authenticate_credentials(name, password):
+            raise HTTPException(401, "Reviewer name or password is incorrect.")
+        return {"token": sessions.issue(name, expected)}
+
+    @app.post("/api/session/logout", status_code=204)
+    async def sign_out(request: Request):
+        expected = f"{request.url.scheme}://{request.url.netloc}"
+        if request.headers.get("origin") != expected:
+            raise HTTPException(403, "Use the local same-origin console.")
+        sessions.revoke(request.headers.get("authorization", ""))
+        return Response(status_code=204)
 
     @app.get("/")
     async def index():

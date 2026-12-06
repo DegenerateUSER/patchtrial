@@ -148,6 +148,11 @@ def _float(text):
     raise ValueError(error)
 
 
+def loads_evidence_json(raw: bytes):
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object,
+                      parse_float=_float, parse_constant=_nonfinite)
+
+
 def read_packet(path):
     fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
     with os.fdopen(fd, "rb") as stream:
@@ -156,8 +161,7 @@ def read_packet(path):
         raw = stream.read(MAX_PACKET_BYTES + 1)
     if len(raw) > MAX_PACKET_BYTES:
         raise ValueError("Evidence packet exceeds 256 KiB")
-    return json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object,
-                      parse_float=_float, parse_constant=_nonfinite)
+    return loads_evidence_json(raw)
 
 
 def main():

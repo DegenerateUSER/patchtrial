@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { checkBrowserSession, endBrowserSession, sessionExpired } from "../lib/browser-session";
 import { fetchApi, plannerLabel, type Approval, type CaseCatalog, type Proposal, type Trial } from "../lib/trial";
 import { receiptLocation, type ReceiptLocation } from "../lib/team-receipt";
 import { TrialEvidence } from "./trial-evidence";
 import { getTeam, SavedTeamReceipt, TeamWorkspace, type Team } from "./team-workspace";
+import { SignIn } from "./sign-in";
 
 const ready = "Choose a synthetic incident to start.";
 
@@ -19,6 +21,58 @@ function Wordmark() {
 }
 
 export default function ConsolePage() {
+  const [session, setSession] = useState<"checking" | "sign-in" | "private" | "demo" | "unavailable">("checking");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const requireSignIn = () => setSession("sign-in");
+    window.addEventListener(sessionExpired, requireSignIn);
+    checkBrowserSession(controller.signal).then(({ required, signedIn }) => {
+      if (!controller.signal.aborted) setSession(required ? signedIn ? "private" : "sign-in" : "demo");
+    }).catch(() => {
+      if (!controller.signal.aborted) setSession("unavailable");
+    });
+    return () => {
+      controller.abort();
+      window.removeEventListener(sessionExpired, requireSignIn);
+    };
+  }, [attempt]);
+
+  if (session === "sign-in") return <SignIn brand={<Wordmark />} onSuccess={() => setSession("private")} />;
+  if (session === "checking" || session === "unavailable") return <main className="console">
+    <header className="topbar"><Wordmark /></header>
+    {session === "checking" ? <p className="status-line" role="status">Opening PatchTrial…</p>
+      : <div className="failure" role="alert">
+        <p>Could not check your sign-in.</p>
+        <button className="button" type="button" onClick={() => { setSession("checking"); setAttempt(attempt + 1); }}>Retry</button>
+      </div>}
+  </main>;
+  return <ConsoleWorkspace sessionControl={session === "private" ? <SignOut onSuccess={() => setSession("sign-in")} /> : null} />;
+}
+
+function SignOut({ onSuccess }: { onSuccess: () => void }) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
+  async function signOut() {
+    setPending(true);
+    setError(false);
+    try {
+      await endBrowserSession();
+      onSuccess();
+    } catch {
+      setError(true);
+    } finally {
+      setPending(false);
+    }
+  }
+  return <>
+    <button className="button small" type="button" onClick={signOut} disabled={pending}>{pending ? "Signing out…" : "Sign out"}</button>
+    {error && <span className="failure" role="alert">Could not sign out. Try again.</span>}
+  </>;
+}
+
+function ConsoleWorkspace({ sessionControl }: { sessionControl: ReactNode }) {
   const [team, setTeam] = useState<Team | null>(null);
   const [demo, setDemo] = useState(false);
   const [route, setRoute] = useState<ReceiptLocation | null>(null);
@@ -31,12 +85,13 @@ export default function ConsolePage() {
     return () => abort.abort();
   }, []);
   if (!route) return <main className="console" aria-busy="true"><header className="topbar"><Wordmark /></header></main>;
-  if (route.kind !== "workspace") return <SavedTeamReceipt id={route.kind === "receipt" ? route.id : null} brand={<Wordmark />} />;
-  if (team && !demo) return <TeamWorkspace initial={team} brand={<Wordmark />} openDemo={() => setDemo(true)} />;
-  return <DemoConsole openTeam={team ? () => setDemo(false) : undefined} />;
+  if (route.kind !== "workspace") return <SavedTeamReceipt id={route.kind === "receipt" ? route.id : null}
+    brand={<Wordmark />} sessionControl={sessionControl} />;
+  if (team && !demo) return <TeamWorkspace initial={team} brand={<Wordmark />} openDemo={() => setDemo(true)} sessionControl={sessionControl} />;
+  return <DemoConsole openTeam={team ? () => setDemo(false) : undefined} sessionControl={sessionControl} />;
 }
 
-function DemoConsole({ openTeam }: { openTeam?: () => void }) {
+function DemoConsole({ openTeam, sessionControl }: { openTeam?: () => void; sessionControl: ReactNode }) {
   const [catalog, setCatalog] = useState<CaseCatalog | null>(null);
   const [caseId, setCaseId] = useState("");
   const [alertDraft, setAlertDraft] = useState("");
@@ -160,6 +215,7 @@ function DemoConsole({ openTeam }: { openTeam?: () => void }) {
           {openTeam && <button className="button small" type="button" onClick={openTeam}>Team inbox</button>}
           <span id="mode" className="mode" title={mode}><i aria-hidden="true" />{plannerLabel(mode)}</span>
           <button id="reset" className="button small" type="button" disabled={!catalog || busy} onClick={reset}>Reset console</button>
+          {sessionControl}
         </div>
       </header>
       <div className="intro">

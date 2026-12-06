@@ -18,6 +18,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from .fixtures import digest
+from .offline_receipt import ReceiptCheckError, check_journal_receipt
 from .run_store import utc_now
 from .team_config import PositiveID, ReviewedReplay, TeamConfig
 from .team_github import GitHubIssues, SourceRateLimited, SourceUnavailable
@@ -382,6 +383,17 @@ class TeamService:
         @router.get("/runs/{run_id}")
         async def receipt(run_id: str):
             return Response(self.read_run(run_id), media_type="application/json")
+
+        @router.get("/runs/{run_id}/pr-summary")
+        async def pr_summary(run_id: str):
+            raw = self.read_run(run_id)
+            try:
+                checked = await asyncio.to_thread(check_journal_receipt, raw)
+            except ReceiptCheckError:
+                raise HTTPException(409, "The saved receipt could not be recomputed offline; no summary was produced") from None
+            if checked.run_id != run_id:
+                raise HTTPException(409, "The saved receipt ID did not match; no summary was produced")
+            return {"markdown": checked.markdown}
 
         @router.get("/runs/{run_id}/download")
         async def download(run_id: str):
