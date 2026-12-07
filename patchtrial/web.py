@@ -153,7 +153,9 @@ def create_app(*, planner: LocalPlanner | None = None, console_dir: Path = CONSO
         app.include_router(issue_connect_router(issue_runtime))
     if self_host is not None:
         from .self_host_api import self_host_router
+        from .self_host_connect import github_connect_router
 
+        app.include_router(github_connect_router(self_host.github))
         app.include_router(self_host_router(self_host))
     assets = console_dir / "_next" / "static"
     if assets.is_dir():

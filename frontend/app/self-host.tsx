@@ -12,7 +12,7 @@ type DraftProvider = "codex" | "openai";
 type Bug = { title: string; description: string; url?: string };
 type Comparison = { above_three_point_five: number[]; above_negative_two: number[] };
 type Observed = { baseline: Comparison; reference: Comparison; control: { above_two: number[] } };
-type Plan = { steps: string[]; expectations: { baseline: Comparison; fixed: Comparison; control: { above_two: number[] } } };
+type Plan = { steps: string[]; runtime_comparison?: { kind: string }; expectations: { baseline: Comparison; fixed: Comparison; control: { above_two: number[] } } };
 type Preview = {
   status: "PROPOSED" | "NEEDS_RECIPE";
   reason: string;
@@ -48,6 +48,12 @@ type Result = {
 type Config = { enabled: boolean; github_mode: "anonymous" | "gh" | "app";
   local_snapshots: { id: string }[]; recipe: { verification_available: boolean };
   draft_models: Record<DraftProvider, boolean> };
+type GitHubConnection = {
+  mode: Config["github_mode"];
+  repository: { id: number; repository: string; url: string; private: boolean; default_branch: string };
+  default_revision: { commit: string; tree: string };
+  issue_checked: { number: number; url: string } | null;
+};
 const githubModes = { anonymous: "Public GitHub access", gh: "Existing GitHub CLI sign-in", app: "GitHub App installation" };
 
 function ComparisonTable({ baseline, reference, control }: Observed) {
@@ -85,6 +91,7 @@ export function useSelfHost() {
 
 export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hidden: boolean; openPatchLab: (() => void) | null }) {
   const [repository, setRepository] = useState("");
+  const [connection, setConnection] = useState<GitHubConnection | null>(null);
   const [baseline, setBaseline] = useState("");
   const [issueMode, setIssueMode] = useState<"github" | "manual">("github");
   const [issueUrl, setIssueUrl] = useState("");
@@ -110,6 +117,18 @@ export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hid
   useEffect(() => { if (approval) fixHeading.current?.focus(); }, [approval]);
   useEffect(() => { if (result) receiptHeading.current?.focus(); }, [result]);
 
+  useEffect(() => {
+    let active = true;
+    void api<{ connection: GitHubConnection | null }>("/github-connect").then(({ connection: selected }) => {
+      if (!active || !selected) return;
+      setConnection(selected);
+      setRepository((value) => value || selected.repository.url);
+      setBaseline((value) => value || selected.repository.default_branch);
+      if (selected.issue_checked) setIssueUrl((value) => value || selected.issue_checked?.url || "");
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   function resetEvidence() {
     setPreview(null); setApproval(null); setReview(null); setResult(null); setError(""); setDraftConsent(false);
   }
@@ -121,6 +140,26 @@ export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hid
     catch (failure) { setError(failure instanceof Error ? failure.message : "The review step failed."); }
     finally { locked.current = false; setNotice(""); }
   }
+  function connectGitHub() {
+    if (!repository.trim()) return;
+    void act("Checking repository and branch access on GitHub…", async () => {
+      const selected = await api<GitHubConnection>("/github-connect", {
+        repository_url: repository.trim(),
+        ...(issueMode === "github" && issueUrl.trim() ? { issue_url: issueUrl.trim() } : {}),
+      });
+      resetEvidence();
+      setConnection(selected);
+      setBaseline((value) => value || selected.repository.default_branch);
+    });
+  }
+  function disconnectGitHub() {
+    void act("Removing the local repository connection…", async () => {
+      await api("/github-connect/disconnect", {});
+      setConnection(null);
+      resetEvidence();
+    });
+  }
+
   function inspect(event: FormEvent) {
     event.preventDefault();
     resetEvidence();
@@ -169,6 +208,8 @@ export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hid
   }
 
   const busy = Boolean(notice);
+  const connectedHere = connection !== null && connection.repository.url.toLowerCase() === repository.trim().toLowerCase();
+  const needsConnection = config.github_mode !== "anonymous" && !connectedHere;
   return <div id="self-host-review" hidden={hidden}>
     <div className="intro"><h1>Review a bug</h1><p>Connect GitHub, review the test, and choose who supplies the fix.</p></div>
     <div className="workspace">
@@ -179,9 +220,24 @@ export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hid
             <label className="field" htmlFor="self-host-repo">GitHub repository URL</label>
             <input id="self-host-repo" className={styles.urlInput} type="url" value={repository} required maxLength={200} disabled={busy}
               onChange={(event) => { resetEvidence(); setRepository(event.target.value); }} />
-            <details><summary className="field">GitHub access · {githubModes[config.github_mode]}</summary>
-              <p className="panel-description">For a private repo, configure your existing GitHub CLI sign-in or a restricted GitHub App installation on the runner.</p>
-            </details>
+            <div className={styles.receipt}>
+              <div className="panel-head"><h3>GitHub connection</h3>
+                {connectedHere && <span className="badge" data-tone="VERIFIED">Connected</span>}</div>
+              <p className="panel-description">{githubModes[config.github_mode]}</p>
+              {connectedHere && connection && <p className="muted">
+                {connection.repository.private ? "Private repository" : "Public repository"} · {connection.repository.repository}<br />
+                Branch read verified{connection.issue_checked && <> · Issue #{connection.issue_checked.number} checked</>}
+              </p>}
+              <div className="actions">
+                <button className="button" type="button" onClick={connectGitHub} disabled={busy || !repository.trim()}>
+                  {connectedHere ? "Recheck GitHub access" : "Connect GitHub"}</button>
+                {connectedHere && <button className="button" type="button" onClick={disconnectGitHub} disabled={busy}>Disconnect</button>}
+              </div>
+              <details><summary className="field">Connection setup</summary>
+                <p className="panel-description">For GitHub CLI, run <code>gh auth login</code> on your runner and start PatchTrial with <code>--self-host-github gh</code>.</p>
+                <p className="panel-description">For a GitHub App, install it on the chosen repo with read access to Contents and Issues and configure the installation on your runner.</p>
+              </details>
+            </div>
             <label className="field" htmlFor="self-host-baseline">Original GitHub branch or commit</label>
             <input id="self-host-baseline" className={styles.urlInput} value={baseline} required placeholder="main" maxLength={128} disabled={busy}
               onChange={(event) => { resetEvidence(); setBaseline(event.target.value); }} />
@@ -202,7 +258,7 @@ export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hid
                 onChange={(event) => { resetEvidence(); setDescription(event.target.value); }} />
             </>}
             <div className="actions">
-              <button className="button primary" disabled={busy}>Review reproduction plan</button>
+              <button className="button primary" disabled={busy || needsConnection}>Review reproduction plan</button>
               <button className="button" type="button" disabled={busy} onClick={() => {
                 resetEvidence(); setRepository(github); setBaseline("f40d838429f0c3ef963bb1561024b630f5f24804");
                 setIssueMode("github"); setIssueUrl(github + "/issues/1681");
@@ -247,6 +303,9 @@ export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hid
           <p className="panel-description">Original <code>{preview.baseline.commit}</code></p>
           {preview.bug.description && <details><summary>Bug description</summary><p className={styles.issueText}>{preview.bug.description}</p></details>}
           {preview.plan ? <>
+            {preview.plan.runtime_comparison?.kind === "canonical-upstream-tree-equivalent" && <p className="panel-description">
+              Both private Git trees match the reviewed Datasette snapshots. The worker tests the equivalent source already staged locally.
+            </p>}
             {preview.plan_assistance && <p className="panel-description">Suggested by {preview.plan_assistance.provider === "codex" ? "Codex" : "OpenAI"}. Review the steps before approving.</p>}
             <ol>{preview.plan.steps.map((step) => <li key={step}>{step}</li>)}</ol>
             <ComparisonTable baseline={preview.plan.expectations.baseline} reference={preview.plan.expectations.fixed} control={preview.plan.expectations.control} />
@@ -283,7 +342,8 @@ export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hid
         </section>}
         {result && <section className={styles.receipt}>
           <h3 ref={receiptHeading} tabIndex={-1}>Replay receipt <span className="badge" data-tone={result.status}>{result.status}</span></h3>
-          {result.reason && <p className="panel-description">{result.reason}</p>}
+          {result.status === "VERIFIED" ? <p className="panel-description">The candidate restored the expected results.</p>
+            : result.reason && <p className="panel-description">{result.reason}</p>}
           {result.observed && <ComparisonTable {...result.observed} />}
           {result.mcp_calls !== null && <p className="muted">{result.mcp_calls} recorded Synapse calls</p>}
           <div className="actions"><DownloadLink className="button" href={`${endpoint}/receipts/${encodeURIComponent(result.receipt_id)}`} filename={`patchtrial-${result.receipt_id}.json`}>Download JSON receipt</DownloadLink></div>

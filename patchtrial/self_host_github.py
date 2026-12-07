@@ -9,6 +9,7 @@ from urllib.parse import quote
 import httpx
 
 from .benchmark_verdict import loads_evidence_json
+from .team_github import GitHubIssues, SourceRateLimited, SourceUnavailable
 from .public_issue import (HOST, MAX_RESPONSE, MAX_URL, REPOSITORY, WEB,
                            IssueIdentity, PublicIssueError, issue_metadata)
 
@@ -90,17 +91,20 @@ class GitHubSource:
     app_repos: tuple[str, ...] = ()
     app_token: str | None = field(default=None, repr=False)
     transport: httpx.AsyncBaseTransport | None = field(default=None, repr=False, compare=False)
+    app_installation: GitHubIssues | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self):
         if self.mode not in {"anonymous", "gh", "app"}:
             raise ValueError("Unknown GitHub source mode.")
         if self.mode == "app":
             token = self.app_token
-            if (not token or not TOKEN.fullmatch(token) or not token.startswith("ghs_")
-                    or not 0 < len(self.app_repos) <= 32
+            configured = ((token is not None and TOKEN.fullmatch(token) and token.startswith("ghs_")
+                           and self.app_installation is None)
+                          or (token is None and self.app_installation is not None and len(self.app_repos) == 1))
+            if (not configured or not 0 < len(self.app_repos) <= 32
                     or any(repository_key(f"{WEB}/{repo}") != repo for repo in self.app_repos)):
                 raise ValueError("App mode requires an installation credential and an explicit repository allowlist.")
-        elif self.app_repos or self.app_token is not None:
+        elif self.app_repos or self.app_token is not None or self.app_installation is not None:
             raise ValueError("App credentials and allowlists require App mode.")
 
     async def _get(self, repo: str, suffix: str = "") -> dict:
@@ -111,7 +115,14 @@ class GitHubSource:
         if self.mode == "app":
             if repo not in self.app_repos:
                 raise PublicIssueError(403, "This repository is not allowed by the GitHub App configuration.")
-            headers["Authorization"] = f"Bearer {self.app_token}"
+            try:
+                token = (await self.app_installation.contents_and_issues_token()
+                         if self.app_installation is not None else self.app_token)
+            except SourceRateLimited as exc:
+                raise PublicIssueError(429, "GitHub limited these requests. Wait before trying again.") from exc
+            except SourceUnavailable as exc:
+                raise PublicIssueError(503, "The configured GitHub App could not verify Contents and Issues access.") from exc
+            headers["Authorization"] = f"Bearer {token}"
         elif self.mode == "gh":
             headers["Authorization"] = f"Bearer {await installed_gh_token()}"
         try:

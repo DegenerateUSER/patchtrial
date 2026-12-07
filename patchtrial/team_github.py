@@ -67,7 +67,8 @@ def _sign(client_id, path):
 
 class GitHubIssues:
     def __init__(self, repository: str, repository_id: int, installation_id: int, client_id: str,
-                 private_key_file: Path, *, transport: httpx.AsyncBaseTransport | None = None):
+                 private_key_file: Path, *, transport: httpx.AsyncBaseTransport | None = None,
+                 read_contents: bool = False):
         if (not REPOSITORY.fullmatch(repository) or repository.partition("/")[2] in {".", ".."}
                 or not _valid_id(repository_id) or not _valid_id(installation_id)
                 or re.fullmatch(r"[A-Za-z0-9]{1,64}", client_id) is None or not private_key_file.is_absolute()):
@@ -79,6 +80,7 @@ class GitHubIssues:
         self._client_id = client_id
         self._key = private_key_file
         self._transport = transport
+        self._permissions = {"issues": "read", **({"contents": "read"} if read_contents else {})}
         self._lock = asyncio.Lock()
         self._token: tuple[str, float] | None = None
         self._rate_limit_until = 0.0
@@ -140,17 +142,30 @@ class GitHubIssues:
         except (TimeoutError, OSError, httpx.HTTPError, jwt.PyJWTError, ValueError, TypeError, RecursionError):
             raise SourceUnavailable("GitHub Issues source is unavailable") from None
 
+    async def contents_and_issues_token(self):
+        if self._permissions.get("contents") != "read":
+            raise SourceUnavailable("No scoped Contents permission is configured")
+        try:
+            async with self._lock, asyncio.timeout(8), httpx.AsyncClient(base_url=HOST, transport=self._transport,
+                    trust_env=False, follow_redirects=False, timeout=4,
+                    headers={"Accept": "application/vnd.github+json", "Accept-Encoding": "identity",
+                             "X-GitHub-Api-Version": API_VERSION, "User-Agent": "PatchTrial-self-host"}) as client:
+                return await self._installation_token(client)
+        except (TimeoutError, OSError, httpx.HTTPError, jwt.PyJWTError, ValueError, TypeError, RecursionError):
+            raise SourceUnavailable("GitHub App installation could not be authenticated") from None
+
     async def _installation_token(self, client):
         if self._token is not None and time.monotonic() < self._token[1]:
             return self._token[0]
         self._token = None
         claim = await asyncio.to_thread(_sign, self._client_id, self._key)
         data, _ = await self._read(client, "POST", f"/app/installations/{self._installation_id}/access_tokens",
-                                   claim, payload={"repository_ids": [self._repo_id], "permissions": {"issues": "read"}})
+                                   claim, payload={"repository_ids": [self._repo_id], "permissions": self._permissions})
         if type(data) is not dict:
             raise SourceUnavailable("GitHub installation response unavailable")
         token, perms = data.get("token"), data.get("permissions")
-        if (type(perms) is not dict or perms.get("issues") != "read" or set(perms) - {"issues", "metadata"}
+        if (type(perms) is not dict or any(perms.get(name) != value for name, value in self._permissions.items())
+                or set(perms) - (set(self._permissions) | {"metadata"})
                 or perms.get("metadata", "read") != "read" or type(token) is not str
                 or re.fullmatch(r"[A-Za-z0-9_.-]{1,2048}", token) is None):
             raise SourceUnavailable("GitHub installation token scope mismatch")

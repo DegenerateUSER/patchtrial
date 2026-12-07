@@ -6,6 +6,7 @@ import itertools
 import json
 import os
 from pathlib import Path
+import stat
 import sys
 import time
 
@@ -77,8 +78,12 @@ def main():
     serve.add_argument("--self-host", action="store_true", help="Enable the bounded self-host console on a separate loopback port")
     serve.add_argument("--self-host-github", choices=("anonymous", "gh", "app"), help="Operator-selected GitHub read mode (default anonymous)")
     serve.add_argument("--self-host-app-repo", action="append", default=[], metavar="OWNER/REPO", help="Allowed GitHub App repository, repeatable")
+    serve.add_argument("--self-host-app-installation", nargs=4, metavar=("INSTALLATION_ID", "CLIENT_ID", "REPO_ID", "PEM"),
+                       help="Refresh a read-only GitHub App installation token for one enrolled repository")
     serve.add_argument("--self-host-datasette-git-dir", type=Path, help="Trusted staged bare Git repository for Datasette")
     serve.add_argument("--self-host-datasette-python", type=Path, help="Staged reviewed Datasette venv's bin/python")
+    serve.add_argument("--self-host-qa-replica", nargs=2, metavar=("BASELINE_COMMIT", "CANDIDATE_COMMIT"),
+                       help="Opt in to the reviewed private Datasette QA replica with two exact commit pins")
     serve.add_argument("--self-host-snapshot", action="append", nargs=3, default=[], metavar=("ID", "GIT_DIR", "COMMIT"),
                        help="Enroll an exact commit from an operator-selected bare Git folder; repeatable")
     serve.add_argument("--self-host-folder", action="append", nargs=2, default=[], metavar=("ID", "PATH"),
@@ -107,7 +112,28 @@ def main():
     patch_receipt = commands.add_parser("verify-patch-lab", help="Recompute a saved Nova Patch Lab verdict without replay")
     patch_receipt.add_argument("receipt", type=Path)
     patch_receipt.add_argument("--sha256", required=True, help="Recorded exact receipt byte digest")
+    replica_receipt = commands.add_parser("verify-self-host-replica", help="Check a private QA replica receipt offline")
+    replica_receipt.add_argument("receipt", type=Path)
+    replica_receipt.add_argument("--sha256", required=True, help="Independently recorded SHA-256 of the download")
+    replica_receipt.add_argument("--baseline-commit", required=True, help="Independently enrolled private baseline commit")
+    replica_receipt.add_argument("--candidate-commit", required=True, help="Independently enrolled private candidate commit")
     args = parser.parse_args()
+    if args.command == "verify-self-host-replica":
+        from .self_host_api import MAX_RECEIPT
+        from .self_host_replica import QAReplica
+        from .self_host_replica_receipt import verify_replica_receipt
+
+        try:
+            replica = QAReplica(args.baseline_commit, args.candidate_commit)
+            with os.fdopen(os.open(args.receipt, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as file:
+                if not stat.S_ISREG(os.fstat(file.fileno()).st_mode):
+                    raise ValueError("Expected a regular receipt file")
+                raw = file.read(MAX_RECEIPT + 1)
+            result = verify_replica_receipt(raw, args.sha256, replica)
+        except (OSError, ValueError, RecursionError):
+            parser.exit(1, "Private QA replica receipt rejected: invalid bytes or provenance.\n")
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return 0 if result["status"] == "VERIFIED" else 2
     if args.command == "verify-patch-lab":
         from .patch_lab import verify_evidence
         from .patch_lab_provider import strict_json
@@ -181,14 +207,18 @@ def main():
                 or args.issue_connect or args.team_config is not None or args.model is not None):
             parser.error("--self-host requires its own --state-dir and port, without team, issue-connect or planner mode")
         if not args.self_host and any((args.self_host_github, args.self_host_app_repo,
-                                      args.self_host_datasette_git_dir, args.self_host_datasette_python, args.self_host_snapshot, args.self_host_folder)):
+                                      args.self_host_datasette_git_dir, args.self_host_datasette_python, args.self_host_snapshot, args.self_host_folder,
+                                      args.self_host_app_installation, args.self_host_qa_replica)):
             parser.error("Self-host source options require --self-host")
         if (args.self_host_datasette_git_dir is None) != (args.self_host_datasette_python is None):
             parser.error("Provide both staged Datasette runtime paths together")
         if args.self_host_github in ("gh", "app") and args.operators_file is None:
             parser.error("Authenticated GitHub reads require a local --operators-file")
-        if args.self_host_app_repo and args.self_host_github != "app":
+        if (args.self_host_app_repo or args.self_host_app_installation) and args.self_host_github != "app":
             parser.error("The GitHub App allowlist requires --self-host-github app")
+        if args.self_host_qa_replica and (args.self_host_github not in ("gh", "app")
+                or args.self_host_datasette_git_dir is None or args.port == 18774):
+            parser.error("The private QA replica requires authenticated GitHub reads, a staged Datasette runtime, and its own port")
         import uvicorn
         from .operators import Operators
         from .planner import LocalPlanner
@@ -211,10 +241,21 @@ def main():
                 from .self_host_api import SelfHostConfig
                 from .self_host_github import GitHubSource
                 from .self_host_profile import LocalFolder, LocalSnapshot
+                from .self_host_replica import QAReplica
 
                 mode = args.self_host_github or "anonymous"
+                app_installation = None
+                if args.self_host_app_installation:
+                    from .team_github import GitHubIssues
+
+                    installation_id, client_id, repository_id, pem = args.self_host_app_installation
+                    if len(args.self_host_app_repo) != 1 or not installation_id.isdecimal() or not repository_id.isdecimal():
+                        raise ValueError("A refreshable GitHub App needs one enrolled repository and numeric IDs")
+                    app_installation = GitHubIssues(args.self_host_app_repo[0], int(repository_id), int(installation_id),
+                                                   client_id, Path(pem).absolute(), read_contents=True)
                 github = GitHubSource(mode, tuple(args.self_host_app_repo),
-                                      os.environ.get("PATCHTRIAL_GITHUB_APP_TOKEN") if mode == "app" else None)
+                                      os.environ.get("PATCHTRIAL_GITHUB_APP_TOKEN") if mode == "app" else None,
+                                      app_installation=app_installation)
                 runtime = (DatasetteRuntime(args.self_host_datasette_git_dir, args.self_host_datasette_python)
                            if args.self_host_datasette_git_dir is not None else None)
                 snapshots = {}
@@ -229,7 +270,8 @@ def main():
                     if not path.is_dir() or path.is_symlink():
                         raise ValueError("Enroll an existing working directory")
                     snapshots[ident] = LocalFolder(path, runtime.git_dir)
-                self_host = SelfHostConfig(github, runtime, snapshots)
+                qa_replica = QAReplica(*args.self_host_qa_replica) if args.self_host_qa_replica else None
+                self_host = SelfHostConfig(github, runtime, snapshots, qa_replica=qa_replica)
             operator_config = None if args.operators_file is None else Operators.load(args.operators_file)
             team = None
             if args.team_config is not None:

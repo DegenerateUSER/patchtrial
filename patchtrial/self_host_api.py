@@ -23,8 +23,11 @@ from .patch_lab_api import Input, read_input
 from .public_issue import MAX_URL, PublicIssueError, parse_urls
 from .run_store import receipt_text, utc_now
 from .self_host_github import GitHubSource, branch_name, oid, repository_key
+from .self_host_connect import require_connection
 from .self_host_profile import (REVIEWED_BASELINE_TREE, REVIEWED_REFERENCE_TREE, LocalFolder, LocalSnapshot,
                                 check_reviewed_runtime, resolve_snapshot)
+from .self_host_replica import (QAReplica, candidate_matches, canonical_archive_hashes, check_replica_capture,
+                                is_qa_replica, qa_replica_plan)
 
 SCHEMA = "patchtrial-self-host/v1"
 SNAPSHOT_ID = r"^[a-z0-9][a-z0-9-]{0,39}$"
@@ -103,10 +106,14 @@ class SelfHostConfig:
     github: GitHubSource = field(default_factory=GitHubSource)
     runtime: DatasetteRuntime | None = None
     snapshots: dict[str, LocalSnapshot | LocalFolder] = field(default_factory=dict)
+    qa_replica: QAReplica | None = None
 
     def __post_init__(self):
         if len(self.snapshots) > 16 or any(not re.fullmatch(SNAPSHOT_ID, key) for key in self.snapshots):
             raise ValueError("Use at most 16 explicitly named snapshot IDs (lowercase letters, digits, hyphens).")
+        if self.qa_replica is not None and (not isinstance(self.qa_replica, QAReplica)
+                or self.github.mode not in ("gh", "app") or self.runtime is None):
+            raise ValueError("The private QA replica requires authenticated GitHub reads and the staged Datasette runtime.")
 
 
 async def body(request, schema):
@@ -158,11 +165,11 @@ def supported_draft(repo, baseline):
             and baseline["tree"] == REVIEWED_BASELINE_TREE and baseline["commit"] == CASE.baseline)
 
 
-def plan_for_enrollment(record):
+def plan_for_enrollment(record, qa_replica=None):
     repo, baseline, bug = (record[key] for key in ("repository", "baseline", "bug"))
     assistance = record.get("plan_assistance")
     if assistance is None:
-        return match_recipe(repo, baseline, bug)
+        return match_recipe(repo, baseline, bug) or qa_replica_plan(qa_replica, repo, baseline, bug)
     if (supported_draft(repo, baseline) and assistance["choice"] == DRAFT_CHOICES[0]
             and assistance["provider"] in self_host_model.PROVIDERS):
         return known_plan(dict(zip(("repository", "number", "github_id"), ISSUE_ID)))
@@ -183,6 +190,12 @@ def self_host_router(config: SelfHostConfig):
     proposal: Decision | None = None
     approval: Decision | None = None
     selected: Decision | None = None
+    connection_binding: str | None = None
+
+    def check_connection(request, record):
+        repo = record["repository"]
+        require_connection(request, config.github.mode, repo["repository"],
+                           repository_id=repo["id"], binding=connection_binding)
 
     def require_approval(args):
         if approval is None or not approval.match(args.approval_id, args.approval_sha256):
@@ -202,13 +215,15 @@ def self_host_router(config: SelfHostConfig):
 
     @router.post("/intake")
     async def intake(request: Request):
-        nonlocal draft, proposal, approval, selected
+        nonlocal draft, proposal, approval, selected, connection_binding
         args = await body(request, Intake)
         busy()
         async with gate:
             draft = proposal = approval = selected = None
+            connection_binding = None
             try:
                 key = repository_key(args.repository_url)
+                binding = require_connection(request, config.github.mode, key)
                 ref = args.baseline
                 (branch_name if ref.kind == "branch" else oid)(ref.value)
                 identity = parse_urls(args.repository_url, args.bug.url) if isinstance(args.bug, Issue) else None
@@ -219,6 +234,7 @@ def self_host_router(config: SelfHostConfig):
                     args.bug.title.encode("utf-8")
                     args.bug.description.encode("utf-8")
                 repo = await config.github.repository(key)
+                require_connection(request, config.github.mode, key, repository_id=repo["id"], binding=binding)
                 baseline = ref.model_dump() | await config.github.revision(key, ref.kind, ref.value)
                 bug = ({"kind": "github_issue"} | await config.github.issue(identity)
                        if identity is not None else args.bug.model_dump())
@@ -226,7 +242,9 @@ def self_host_router(config: SelfHostConfig):
                 raise HTTPException(exc.status, str(exc)) from None
             except ValueError as exc:
                 raise HTTPException(422, str(exc)) from None
-            plan = match_recipe(repo, baseline, bug)
+            require_connection(request, config.github.mode, key, repository_id=repo["id"], binding=binding)
+            connection_binding = binding
+            plan = match_recipe(repo, baseline, bug) or qa_replica_plan(config.qa_replica, repo, baseline, bug)
             result = {"repository": repo, "baseline": baseline, "bug": bug, "plan": plan}
             if plan is None:
                 if supported_draft(repo, baseline):
@@ -247,6 +265,7 @@ def self_host_router(config: SelfHostConfig):
         async with gate:
             if draft is None or not draft.match(args.draft_id, args.draft_sha256):
                 raise HTTPException(409, "Load the current report before asking for a draft plan.")
+            check_connection(request, draft.record)
             repo, baseline, bug = (draft.record[key] for key in ("repository", "baseline", "bug"))
             draft = proposal = approval = selected = None
             if not supported_draft(repo, baseline):
@@ -277,16 +296,19 @@ def self_host_router(config: SelfHostConfig):
         async with gate:
             if proposal is None or not proposal.match(args.proposal_id, args.proposal_sha256):
                 raise HTTPException(409, "Approve the exact current reviewed plan; a draft cannot execute.")
+            check_connection(request, proposal.record)
             record = {"schema": SCHEMA, "id": uuid4().hex, "at": utc_now(), "action": "approve-reviewed-functional-plan",
                       "proposal_sha256": proposal.checksum, "proposal": proposal.record}
             entry = Decision.new(record)
             save(journal(request), record["id"] + "-approval.json", record | {"approval_sha256": entry.checksum})
             approval, proposal, selected = entry, None, None
+            replica = is_qa_replica(record["proposal"]["plan"])
             return {"approval_id": record["id"], "approval_sha256": entry.checksum, "sources": {
                 "developer": {"available": config.runtime is not None,
-                              "reason": "Select the reviewed fix by GitHub branch or an enrolled snapshot."
+                              "reason": "Select a GitHub branch at the enrolled private candidate commit." if replica else
+                              "Select the reviewed fix by GitHub branch or an enrolled snapshot."
                               if config.runtime is not None else "The staged reviewed Datasette runtime is unavailable.",
-                              "kinds": ["github_branch"] + (["local_snapshot"] if snapshots else [])}, "model": MODEL}}
+                              "kinds": ["github_branch"] + (["local_snapshot"] if snapshots and not replica else [])}, "model": MODEL}}
 
     @router.post("/candidate")
     async def candidate(request: Request):
@@ -297,8 +319,11 @@ def self_host_router(config: SelfHostConfig):
             entry = require_approval(args)
             selected = None
             current = entry.record["proposal"]
+            check_connection(request, current)
             base = current["baseline"]
             chosen = args.developer
+            if is_qa_replica(current["plan"]) and not isinstance(chosen, Branch):
+                raise HTTPException(422, "The reviewed private QA replica requires a GitHub developer branch.")
             branch = snapshot_id = None
             try:
                 if isinstance(chosen, Branch):
@@ -321,12 +346,12 @@ def self_host_router(config: SelfHostConfig):
                 raise HTTPException(exc.status, str(exc)) from None
             except ValueError as exc:
                 raise HTTPException(422, str(exc)) from None
+            check_connection(request, current)
             if not entry.match(args.approval_id, args.approval_sha256):
                 raise HTTPException(409, "The approval expired while resolving the candidate.")
             resolved = {"kind": chosen.kind, "branch": branch, "snapshot_id": snapshot_id, **identity}
             response = {"source": "developer", "approval_sha256": entry.checksum, "candidate": resolved}
-            if (identity["commit"] != current["plan"]["reference_commit"] or identity["tree"] != REVIEWED_REFERENCE_TREE
-                    or config.runtime is None):
+            if not candidate_matches(current["plan"], resolved) or config.runtime is None:
                 why = "This exact source does not match the reviewed reference commit and tree." if config.runtime is not None else "The reviewed runtime is unavailable."
                 return {**response, "status": "NOT_REVIEWED", "reason": why, "candidate_id": None, "candidate_sha256": None}
             selected = Decision.new({"schema": SCHEMA, "id": uuid4().hex, **response})
@@ -345,10 +370,11 @@ def self_host_router(config: SelfHostConfig):
                 raise HTTPException(409, "Select the exact currently reviewed developer candidate before verifying.")
             approved, candidate_record = entry.record, selected.record
             enrolled = approved["proposal"]
-            plan = plan_for_enrollment(enrolled)
+            check_connection(request, enrolled)
+            plan = plan_for_enrollment(enrolled, config.qa_replica)
             identity = candidate_record["candidate"]
             if (plan is None or plan != enrolled["plan"] or candidate_record["source"] != "developer"
-                    or identity["commit"] != plan["reference_commit"] or identity["tree"] != REVIEWED_REFERENCE_TREE):
+                    or not candidate_matches(plan, identity)):
                 raise HTTPException(409, "The selection no longer matches the reviewed recipe.")
             candidate_sha = selected.checksum
             approval = selected = None
@@ -356,14 +382,20 @@ def self_host_router(config: SelfHostConfig):
             decision = {"schema": SCHEMA, "action": "verify-reviewed-developer-source", "receipt_id": receipt_id,
                         "approval_sha256": entry.checksum, "candidate_sha256": candidate_sha,
                         "source": "developer", "commit": identity["commit"], "tree": identity["tree"]}
+            replica = is_qa_replica(plan)
+            if replica:
+                decision["runtime_comparison_sha256"] = digest(plan["runtime_comparison"])
             decision_sha = digest(decision)
             folder = journal(request)
             save(folder, receipt_id + "-decision.json", decision | {"decision_sha256": decision_sha})
             capture = archives = None
             try:
-                archives = await check_reviewed_runtime(config.runtime)
+                archive_pins = await check_reviewed_runtime(config.runtime)
+                if replica and archive_pins != canonical_archive_hashes():
+                    raise ValueError("The staged runtime does not match the approved canonical archives.")
+                archives = archive_pins
                 captured = await config.runtime(folder)
-                checked = check_capture(captured, plan)
+                checked = check_replica_capture(captured, archives) if replica else check_capture(captured, plan)
                 if {role: item["source_archive_sha256"] for role, item in captured["captures"].items()} != archives:
                     raise ValueError("Runner source differs from the reviewed archives")
                 capture = captured
