@@ -1,0 +1,8 @@
+{
+  "schema": "patchtrial-discovery-oracle/v1",
+  "operation": {"method": "GET", "path": "/stats"},
+  "control": {"path": "/healthz", "body": {"ok": true}},
+  "counts": {"recordings": "recordings", "tasks": "tasks"},
+  "fixture_counts": {"recordings": 2, "tasks": 3},
+  "baseline_status": 404
+}

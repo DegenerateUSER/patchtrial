@@ -59,6 +59,8 @@ The historical counts come from the frozen corpus index (SHA-256 `4f1b7a5aa07cd9
 
 For the private team workflow, see [Connect a GitHub issue inbox](TEAM-CONSOLE.md).
 
+For read-only FastAPI changes, see [Discover and verify a new GET from source](scripts/discovery/README.md). This separate Linux ARM64 CLI uses Synapse's native discovery and a synthetic SQLite oracle, without an app-specific adapter.
+
 ## Run it
 
 From the repository root, with `uv` and Python 3.14 available:

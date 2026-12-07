@@ -1,0 +1,21 @@
+{
+  "schema": "patchtrial-discovery-app/v1",
+  "repository": "https://github.com/russellhanj/parrottasks-backend.git",
+  "baseline": {"commit": "3f0ea8be0259653e6254f24307ae1c35d1fbffdb", "tree": "513c344b462adaa5bd0ccd47dd6024b4993bfda2"},
+  "landed": {"commit": "62ea3673eb4ff34e6a2e601298f761c82b054a7d", "tree": "463f85bf28d7ac1d2b6c9f26032941ba9e9b8ad9"},
+  "launch": {"target": "app.main:app", "sqlite_env": "DATABASE_URL"},
+  "fixture": {
+    "users": {
+      "columns": [["id", "INTEGER"], ["email", "TEXT"], ["name", "TEXT"], ["created_at", "TEXT"]],
+      "rows": [[1, "fixture@example.test", "Synthetic reader", "2025-03-01T00:00:00"]]
+    },
+    "recordings": {
+      "columns": [["id", "TEXT"], ["user_id", "INTEGER"], ["filename", "TEXT"], ["created_at", "TEXT"], ["duration_sec", "INTEGER"], ["status", "TEXT"]],
+      "rows": [["sample-a", 1, "sample-a.wav", "2025-03-01T00:00:00", 10, "uploaded"], ["sample-b", 1, "sample-b.wav", "2025-03-02T00:00:00", 20, "uploaded"]]
+    },
+    "tasks": {
+      "columns": [["id", "INTEGER"], ["recording_id", "TEXT"], ["title", "TEXT"], ["assignee", "TEXT"], ["due_date", "TEXT"], ["priority", "TEXT"], ["status", "TEXT"], ["confidence", "REAL"], ["created_at", "TEXT"]],
+      "rows": [[1, "sample-a", "Synthetic task 1", null, null, null, "todo", null, "2025-03-01T00:00:00"], [2, "sample-a", "Synthetic task 2", null, null, null, "todo", null, "2025-03-01T00:00:00"], [3, "sample-b", "Synthetic task 3", null, null, null, "todo", null, "2025-03-02T00:00:00"]]
+    }
+  }
+}
