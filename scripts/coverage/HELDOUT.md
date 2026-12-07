@@ -1,0 +1,10 @@
+# Preregistered held-out functional cases
+
+The two PRs below are absent from the frozen benchmark inventory and the previous Linux receipt set. Their exact first-parent pairs and expected observations were registered from upstream source before any app execution. The cases use synthetic local data with external effects disabled. Both no-op controls use an independently executed copy of the unchanged parent. Stale catalog must produce a different real Synapse tool catalog and stop with zero generated calls and zero app dispatches.
+
+| Case | Pinned first parent | Pinned landed commit | Prediction and independent check |
+| --- | --- | --- | --- |
+| [Linkding PR #1080](https://github.com/sissbruecker/linkding/pull/1080) | `578680c3c174c8f8d9b70356628f6707d7eafc4b` | `bb796c9bdb9c31f26302cb575c8703d6b3bd8286` | Authenticated fixture `GET /api/bookmarks/?modified_since=2025-03-01T00:00:00Z` with owned bookmarks before, exactly at, and after the cutoff. The parent should return all three. The landed tree should return only the later bookmark. Unfiltered control returns all three on both. Read-only SQLite independently selects the row whose fixed UTC modification time is strictly later. |
+| [FreshRSS PR #8982](https://github.com/FreshRSS/FreshRSS/pull/8982) | `988c678634ee5125ea71be43c05983389d8c2759` | `cf2ceafca167db2103691664ef14c58abffb3823` | Stock offline OPML import with one ordinary category and three synthetic subscriptions. One asks for a refresh interval of 1800 seconds, another a muted interval of -2400 seconds, and the third omits the interval. Read-only SQLite should contain all three exact subscriptions. The expected stored intervals are `[0, 0, 0]` on the parent and `[1800, -2400, 0]` on the landed tree, in fixture order. The default feed and empty article table are controls. |
+
+The existing runner and launch script are frozen before evaluating these cases. New case modules supply only the fixed fixture and independent observation. Setup failures, unexpected results, and skipped controls are reported separately.
