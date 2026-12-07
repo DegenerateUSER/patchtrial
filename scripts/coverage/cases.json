@@ -1,1 +1,6 @@
-{"freshrss-9552":"freshrss_case","healthchecks-1236":"healthchecks_case"}
+{
+  "freshrss-8982": "freshrss_ttl_case",
+  "freshrss-9552": "freshrss_case",
+  "healthchecks-1236": "healthchecks_case",
+  "linkding-1080": "linkding_dates_case"
+}
