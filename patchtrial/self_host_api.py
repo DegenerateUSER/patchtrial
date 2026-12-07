@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import stat
+from subprocess import SubprocessError
 from typing import Literal
 from uuid import uuid4
 
@@ -15,7 +16,7 @@ from fastapi.responses import Response
 from pydantic import Field
 from starlette.requests import ClientDisconnect
 
-from . import self_host_model
+from . import nova_repair, rich_review, self_host_model
 from .fixtures import digest
 from .issue_connect_api import Decision, ID, SHA
 from .issue_connect_replay import CASE, CASE_ID, ISSUE_ID, DatasetteRuntime, check_capture, known_plan
@@ -71,6 +72,20 @@ class DraftPlan(Input):
     consent: Literal[True]
 
 
+class RichDraft(Input):
+    draft_id: str = Field(pattern=ID)
+    draft_sha256: str = Field(pattern=SHA)
+    provider: Literal["codex", "openai"] | None = None
+    consent: bool = False
+
+
+class NovaSource(Input):
+    source: Literal["nova"]
+    provider: Literal["codex", "openai"]
+    consent: Literal[True]
+    max_retries: int = Field(ge=0, le=nova_repair.MAX_RETRIES)
+
+
 class Approve(Input):
     proposal_id: str = Field(pattern=ID)
     proposal_sha256: str = Field(pattern=SHA)
@@ -89,6 +104,17 @@ class Branch(Input):
 class Snapshot(Input):
     kind: Literal["local_snapshot"]
     snapshot_id: str = Field(pattern=SNAPSHOT_ID)
+
+
+class DeveloperSource(Input):
+    source: Literal["developer"]
+    developer: Branch | Snapshot = Field(discriminator="kind")
+
+
+class RichRun(Input):
+    plan_id: str = Field(pattern=ID)
+    plan_sha256: str = Field(pattern=SHA)
+    candidate: NovaSource | DeveloperSource = Field(discriminator="source")
 
 
 class Choose(Approved):
@@ -191,6 +217,23 @@ def self_host_router(config: SelfHostConfig):
     approval: Decision | None = None
     selected: Decision | None = None
     connection_binding: str | None = None
+    rich_plan: Decision | None = None
+
+    def rich_config(request):
+        runtime = rich_review.Runtime.configured(journal(request))
+        if runtime is None:
+            raise HTTPException(503, "The staged Rich runtime is unavailable.")
+        return runtime
+
+    def model_name(provider):
+        if provider is None:
+            return None
+        if not self_host_model.available()[provider]:
+            raise HTTPException(503, "Configure the selected model on this runner.")
+        model = os.environ.get("PATCHTRIAL_NOVA_CODEX_MODEL") if provider == "codex" else None
+        if model and not self_host_model.MODEL.fullmatch(model):
+            raise HTTPException(503, "The configured Nova model name is invalid.")
+        return model
 
     def check_connection(request, record):
         repo = record["repository"]
@@ -211,15 +254,18 @@ def self_host_router(config: SelfHostConfig):
         return {"enabled": True, "github_mode": config.github.mode,
                 "recipe": {"id": CASE_ID, "verification_available": config.runtime is not None},
                 "local_snapshots": [{"id": name} for name in sorted(snapshots)], "model": MODEL,
-                "draft_models": self_host_model.available()}
+                "draft_models": self_host_model.available(),
+                "rich_available": rich_review.Runtime.configured() is not None,
+                "max_retries": nova_repair.MAX_RETRIES,
+                "local_folders": [name for name, snapshot in sorted(snapshots.items()) if isinstance(snapshot, LocalFolder)]}
 
     @router.post("/intake")
     async def intake(request: Request):
-        nonlocal draft, proposal, approval, selected, connection_binding
+        nonlocal draft, proposal, approval, selected, connection_binding, rich_plan
         args = await body(request, Intake)
         busy()
         async with gate:
-            draft = proposal = approval = selected = None
+            draft = proposal = approval = selected = rich_plan = None
             connection_binding = None
             try:
                 key = repository_key(args.repository_url)
@@ -247,6 +293,10 @@ def self_host_router(config: SelfHostConfig):
             plan = match_recipe(repo, baseline, bug) or qa_replica_plan(config.qa_replica, repo, baseline, bug)
             result = {"repository": repo, "baseline": baseline, "bug": bug, "plan": plan}
             if plan is None:
+                if rich_review.matches_issue(repo, baseline, bug) and rich_review.Runtime.configured() is not None:
+                    draft = Decision.new({"id": uuid4().hex, "repository": repo, "baseline": baseline, "bug": bug})
+                    return {**result, "status": "RICH_READY", "draft_id": draft.record["id"],
+                            "draft_sha256": draft.checksum, "proposal_id": None, "proposal_sha256": None}
                 if supported_draft(repo, baseline):
                     draft = Decision.new({"id": uuid4().hex, "repository": repo, "baseline": baseline, "bug": bug})
                 return {**result, "status": "NEEDS_RECIPE", "reason": "Needs a reviewed reproduction recipe for this exact baseline and bug.",
@@ -256,6 +306,81 @@ def self_host_router(config: SelfHostConfig):
                                      "baseline": baseline, "bug": issue_for_storage(bug), "plan": plan})
             return {**result, "status": "PROPOSED", "reason": "Matched the reviewed Datasette numeric-filter recipe.",
                     "proposal_id": proposal.record["id"], "proposal_sha256": proposal.checksum}
+
+    @router.post("/rich/plan")
+    async def draft_rich(request: Request):
+        nonlocal rich_plan
+        args = await body(request, RichDraft)
+        busy()
+        async with gate:
+            if draft is None or not draft.match(args.draft_id, args.draft_sha256):
+                raise HTTPException(409, "Load the current Rich issue to verify a test plan.")
+            current = draft.record
+            check_connection(request, current)
+            if not rich_review.matches_issue(current["repository"], current["baseline"], current["bug"]):
+                raise HTTPException(409, "The issue and original commit do not match the enrolled test.")
+            if bool(args.provider) != args.consent:
+                raise HTTPException(422, "Approve sharing the public reproduction before using a model.")
+            runtime = rich_config(request)
+            model = model_name(args.provider)
+            try:
+                plan = await rich_review.prepare(runtime, model, provider=args.provider)
+            except self_host_model.ModelUnavailable as exc:
+                raise HTTPException(503, str(exc)) from None
+            except (ValueError, OSError, RuntimeError, TimeoutError, SubprocessError) as exc:
+                raise HTTPException(503, "Synapse could not verify the Rich reproduction.") from exc
+            check_connection(request, current)
+            evidence = {"id": uuid4().hex, "repository": current["repository"], "baseline": current["baseline"],
+                        "issue": issue_for_storage(current["bug"]), "plan": plan}
+            rich_plan = Decision.new(evidence)
+            save(runtime.scratch, evidence["id"] + "-rich-plan.json", evidence | {"plan_sha256": rich_plan.checksum})
+            return {"plan_id": evidence["id"], "plan_sha256": rich_plan.checksum,
+                    "cases": plan["lock"]["cases"], "baseline": plan["baseline"]}
+
+    @router.post("/rich/run")
+    async def verify_rich(request: Request):
+        args = await body(request, RichRun)
+        busy()
+        async with gate:
+            if rich_plan is None or not rich_plan.match(args.plan_id, args.plan_sha256):
+                raise HTTPException(409, "Verify the current Rich reproduction before choosing a fix.")
+            current = rich_plan.record
+            check_connection(request, current)
+            runtime = rich_config(request)
+            choice = args.candidate
+            plan = current["plan"]
+            try:
+                if isinstance(choice, NovaSource):
+                    result = await rich_review.repair(runtime, plan, choice.max_retries,
+                                                      model_name(choice.provider), provider=choice.provider)
+                elif isinstance(choice.developer, Branch):
+                    branch = branch_name(choice.developer.branch)
+                    source = await config.github.revision(current["repository"]["repository"], "branch", branch)
+                    check_connection(request, current)
+                    changed = await asyncio.to_thread(rich_review.developer_branch, runtime, source)
+                    result = await rich_review.verify_developer(runtime, plan, changed,
+                                                                {"kind": "github_branch", "branch": branch, **source})
+                else:
+                    identifier = choice.developer.snapshot_id
+                    folder = snapshots.get(identifier)
+                    if not isinstance(folder, LocalFolder):
+                        raise HTTPException(404, "Choose an enrolled local working folder.")
+                    changed = await asyncio.to_thread(rich_review.developer_folder, runtime, folder.directory)
+                    result = await rich_review.verify_developer(runtime, plan, changed,
+                                                                {"kind": "local_snapshot", "snapshot_id": identifier})
+            except PublicIssueError as exc:
+                raise HTTPException(exc.status, str(exc)) from None
+            except (ValueError, OSError, SyntaxError, RuntimeError, TimeoutError, SubprocessError) as exc:
+                raise HTTPException(422, "The Rich candidate could not be loaded or replayed within the enrolled scope.") from exc
+            check_connection(request, current)
+            receipt_id = uuid4().hex
+            result.update(receipt_id=receipt_id, recorded_at=utc_now(), intake={
+                "repository": current["repository"], "issue": current["issue"], "baseline": current["baseline"],
+                "plan_id": args.plan_id, "approved_plan_sha256": args.plan_sha256,
+                "source": choice.model_dump(exclude={"consent"}), "model_consent": isinstance(choice, NovaSource),
+            })
+            checksum = save(runtime.scratch, receipt_id + ".json", result)
+            return {"receipt": result, "receipt_sha256": checksum}
 
     @router.post("/draft-plan")
     async def draft_plan(request: Request):

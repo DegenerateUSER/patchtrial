@@ -114,12 +114,12 @@ async def _commit_tree(repo: Path, commit: str) -> tuple[str, tuple[bytes, ...]]
 
 
 
-def _check_folder(directory: Path, tree: bytes) -> None:
+def _check_folder(directory: Path, tree: bytes, *, max_bytes=16 * 1024 * 1024) -> None:
     directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     entries = [entry for entry in tree.split(b'\0') if entry]
     if not 1 <= len(entries) <= 2000:
         raise ValueError
-    remaining = 16 * 1024 * 1024
+    remaining = max_bytes
     with ExitStack() as root:
         root_fd = os.open(directory, directory_flags)
         root.callback(os.close, root_fd)

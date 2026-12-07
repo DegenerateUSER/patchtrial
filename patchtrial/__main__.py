@@ -84,6 +84,8 @@ def main():
     serve.add_argument("--self-host-datasette-python", type=Path, help="Staged reviewed Datasette venv's bin/python")
     serve.add_argument("--self-host-qa-replica", nargs=2, metavar=("BASELINE_COMMIT", "CANDIDATE_COMMIT"),
                        help="Opt in to the reviewed private Datasette QA replica with two exact commit pins")
+    serve.add_argument("--self-host-reproduction-config", type=Path, metavar="JSON",
+                       help="Opt in to one staged public Python functional issue; see docs/repo-reproduction.md")
     serve.add_argument("--self-host-snapshot", action="append", nargs=3, default=[], metavar=("ID", "GIT_DIR", "COMMIT"),
                        help="Enroll an exact commit from an operator-selected bare Git folder; repeatable")
     serve.add_argument("--self-host-folder", action="append", nargs=2, default=[], metavar=("ID", "PATH"),
@@ -208,7 +210,7 @@ def main():
             parser.error("--self-host requires its own --state-dir and port, without team, issue-connect or planner mode")
         if not args.self_host and any((args.self_host_github, args.self_host_app_repo,
                                       args.self_host_datasette_git_dir, args.self_host_datasette_python, args.self_host_snapshot, args.self_host_folder,
-                                      args.self_host_app_installation, args.self_host_qa_replica)):
+                                      args.self_host_app_installation, args.self_host_qa_replica, args.self_host_reproduction_config)):
             parser.error("Self-host source options require --self-host")
         if (args.self_host_datasette_git_dir is None) != (args.self_host_datasette_python is None):
             parser.error("Provide both staged Datasette runtime paths together")
@@ -236,10 +238,12 @@ def main():
 
                 issue_runtime = DatasetteRuntime(args.issue_datasette_git_dir, args.issue_datasette_python)
             self_host = None
+            reproduction = None
             if args.self_host:
                 from .issue_connect_replay import DatasetteRuntime
                 from .self_host_api import SelfHostConfig
                 from .self_host_github import GitHubSource
+                from .rich_review import Runtime as RichRuntime
                 from .self_host_profile import LocalFolder, LocalSnapshot
                 from .self_host_replica import QAReplica
 
@@ -263,15 +267,20 @@ def main():
                     if ident in snapshots:
                         raise ValueError("Snapshot IDs must be unique")
                     snapshots[ident] = LocalSnapshot(Path(folder), commit)
+                rich_runtime = RichRuntime.configured()
                 for ident, folder in args.self_host_folder:
-                    if ident in snapshots or runtime is None:
-                        raise ValueError("Working folders require unique IDs and the staged Datasette runtime")
+                    if ident in snapshots or (runtime is None and rich_runtime is None):
+                        raise ValueError("Working folders require unique IDs and an enrolled runner")
                     path = Path(folder).absolute()
                     if not path.is_dir() or path.is_symlink():
                         raise ValueError("Enroll an existing working directory")
-                    snapshots[ident] = LocalFolder(path, runtime.git_dir)
+                    snapshots[ident] = LocalFolder(path, runtime.git_dir if runtime else rich_runtime.repository)
                 qa_replica = QAReplica(*args.self_host_qa_replica) if args.self_host_qa_replica else None
                 self_host = SelfHostConfig(github, runtime, snapshots, qa_replica=qa_replica)
+                if args.self_host_reproduction_config is not None:
+                    from .repo_repro import Runtime as ReproductionRuntime
+
+                    reproduction = ReproductionRuntime.from_file(args.self_host_reproduction_config)
             operator_config = None if args.operators_file is None else Operators.load(args.operators_file)
             team = None
             if args.team_config is not None:
@@ -286,7 +295,8 @@ def main():
         state_dir = args.state_dir or Path.home() / ".local" / "state" / "patchtrial"
         uvicorn.run(create_app(planner=planner, state_dir=state_dir, operators=operator_config, team=team,
                                patch_lab=args.patch_lab, patch_provider=patch_provider,
-                               issue_connect=args.issue_connect, issue_runtime=issue_runtime, self_host=self_host),
+                               issue_connect=args.issue_connect, issue_runtime=issue_runtime, self_host=self_host,
+                               reproduction=reproduction),
                     host="127.0.0.1", port=args.port, proxy_headers=False, access_log=False)
         return 0
     if args.command == "burn-in":

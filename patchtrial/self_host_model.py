@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import signal
+import ssl
 from tempfile import TemporaryDirectory
 
 import httpx
@@ -51,6 +52,48 @@ def available():
     return {'codex': _codex_config() is not None, 'openai': _openai_config() is not None}
 
 
+def _gemini_config():
+    model = os.environ.get('PATCHTRIAL_GEMINI_MODEL', '')
+    key = os.environ.get('PATCHTRIAL_GEMINI_API_KEY', '')
+    if not MODEL.fullmatch(model) or not re.fullmatch(r'[A-Za-z0-9_-]{12,512}', key):
+        return None
+    return model, key
+
+
+async def _request_gemini(instruction, schema, *, policy=POLICY):
+    config = _gemini_config()
+    if config is None:
+        raise ModelUnavailable('Configure a Gemini model and API key on this runner first.')
+    model, key = config
+    body = {
+        'systemInstruction': {'parts': [{'text': policy}]},
+        'contents': [{'parts': [{'text': instruction}]}],
+        'generationConfig': {'responseMimeType': 'application/json', 'responseJsonSchema': schema},
+    }
+    url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
+    try:
+        async with asyncio.timeout(TIMEOUT), httpx.AsyncClient(trust_env=False, verify=ssl.create_default_context()) as client:
+            async with client.stream('POST', url, json=body, headers={'x-goog-api-key': key}) as response:
+                if response.status_code != 200:
+                    raise ModelUnavailable(f'Gemini returned HTTP {response.status_code}.')
+                answer = bytearray()
+                async for chunk in response.aiter_bytes(chunk_size=8192):
+                    answer.extend(chunk)
+                    if len(answer) > MAX_ANSWER:
+                        raise ValueError
+        candidate, = strict_json(answer)['candidates']
+        if candidate['finishReason'] != 'STOP':
+            raise ValueError
+        raw = ''.join(part['text'] for part in candidate['content']['parts'] if not part.get('thought'))
+        if not raw:
+            raise ValueError
+        return raw
+    except ModelUnavailable:
+        raise
+    except (TimeoutError, httpx.HTTPError, KeyError, TypeError, ValueError, RecursionError, UnicodeError) as exc:
+        raise ModelUnavailable('Gemini did not return a completed proposal.') from exc
+
+
 def _parse_choice(raw, choices):
     try:
         payload = strict_json(raw)
@@ -64,13 +107,13 @@ def _parse_choice(raw, choices):
         raise ModelUnavailable('The model did not return an offered choice.') from exc
 
 
-async def _request_openai(instruction, schema):
+async def _request_openai(instruction, schema, *, policy=POLICY):
     config = _openai_config()
     if config is None:
         raise ModelUnavailable('Configure an OpenAI model and API key on this runner first.')
     model, key = config
     body = {
-        'model': model, 'instructions': POLICY, 'input': instruction, 'store': False,
+        'model': model, 'instructions': policy, 'input': instruction, 'store': False,
         'max_output_tokens': 1024,
         'text': {'format': {'type': 'json_schema', 'name': 'patchtrial_choice', 'strict': True, 'schema': schema}},
     }
@@ -98,7 +141,7 @@ async def _request_openai(instruction, schema):
         raise ModelUnavailable('The OpenAI request did not return a completed choice. Check the runner configuration.') from exc
 
 
-async def _request_codex(instruction, schema):
+async def _request_codex(instruction, schema, *, policy=POLICY, model=None):
     config = _codex_config()
     if config is None:
         raise ModelUnavailable('Configure and sign into Codex on this runner first.')
@@ -110,18 +153,19 @@ async def _request_codex(instruction, schema):
         result_file = Path(work, 'choice.json')
         schema_file.write_text(json.dumps(schema), encoding='utf-8')
         try:
+            model_args = ("--model", model) if model else ()
             process = await asyncio.create_subprocess_exec(
                 str(binary), 'exec', '--ignore-user-config', '--ignore-rules', '--ephemeral',
                 '--skip-git-repo-check', '--sandbox', 'read-only', '--disable', 'shell_tool',
                 '--disable', 'hooks', '--disable', 'plugins', '--enable', 'skip_host_skill_discovery',
                 '-c', 'web_search="disabled"', '--output-schema', str(schema_file),
-                '--output-last-message', str(result_file), '-', cwd=work, env=env,
+                '--output-last-message', str(result_file), *model_args, '-', cwd=work, env=env,
                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.DEVNULL, start_new_session=True,
             )
             try:
                 async with asyncio.timeout(TIMEOUT):
-                    await process.communicate((POLICY + '\n\n' + instruction).encode('utf-8'))
+                    await process.communicate((policy + '\n\n' + instruction).encode('utf-8'))
             except BaseException:
                 try:
                     os.killpg(process.pid, signal.SIGKILL)

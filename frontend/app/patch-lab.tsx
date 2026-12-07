@@ -4,6 +4,10 @@ import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "re
 import { browserFetch } from "../lib/browser-session";
 import type { BuildRun, ExpectedState } from "../lib/trial";
 import styles from "./patch-lab.module.css";
+import { NovaRepair } from "./nova-repair";
+import { CodeBlock, ReviewedDiff } from "./reviewed-diff";
+import { VariantReview } from "./variant-review";
+import { RichReview } from "./rich-review";
 
 const apiPath = "/api/patch-lab";
 type Endpoint = "" | "/lock" | "/source" | "/candidate" | "/replay" | `/receipts/${string}`;
@@ -22,7 +26,7 @@ type Receipt = {
   case_id: string;
   expectation_approval_sha256: string;
   approval_sha256: string;
-  review: Pick<Review, "handler_sha256" | "provenance">;
+  review: Pick<Review, "handler_sha256" | "provenance"> & Partial<Pick<Review, "diff">>;
   baseline: Observation;
   candidate: Observation | null;
   reason?: string;
@@ -80,10 +84,6 @@ function baselineReproduced(baseline: Observation) {
   return baseline.verdict === "REPRODUCED" && baseline.control_passed;
 }
 
-function CodeBlock({ label, children }: { label: string; children: string }) {
-  return <pre className={styles.codeBlock} tabIndex={0} aria-label={label}><code>{children}</code></pre>;
-}
-
 function Digests({ children }: { children: ReactNode }) {
   return <dl className={styles.digests}>{children}</dl>;
 }
@@ -126,6 +126,11 @@ function ReplayEvidence({ title, observation }: { title: string; observation: Ob
   </div>;
 }
 
+function WorkspaceCount({ count }: { count: number | undefined }) {
+  if (count === undefined) return "No result recorded";
+  return `${count} ${count === 1 ? "workspace" : "workspaces"} saved`;
+}
+
 export function PatchLab({ config, hidden }: { config: Config; hidden: boolean }) {
   const [run, setRun] = useState<Run | null>(null);
   const [draft, setDraft] = useState("");
@@ -137,6 +142,7 @@ export function PatchLab({ config, hidden }: { config: Config; hidden: boolean }
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<string | null>(null);
   const actionLock = useRef(false);
+  const receiptHeading = useRef<HTMLHeadingElement>(null);
 
   const { expected, model, proposal_sha256, baseline_handler, hosted_models } = config;
   const modelReady = modelSource === "local" ? model !== null : hosted_models[modelSource] && consent;
@@ -147,6 +153,10 @@ export function PatchLab({ config, hidden }: { config: Config; hidden: boolean }
   const canReplay = baselineReady && reviewed !== null && reviewed.revision === run?.revision && !replay;
   const receiptFileId = replay ? encodeURIComponent(replay.receipt_id) : null;
   const receiptEndpoint = receiptFileId ? `/receipts/${receiptFileId}` as const : null;
+
+  useEffect(() => {
+    if (replay) receiptHeading.current?.focus();
+  }, [replay]);
 
   function clearCandidate() {
     setCandidate(null);
@@ -250,12 +260,71 @@ export function PatchLab({ config, hidden }: { config: Config; hidden: boolean }
     });
   }
 
+  const reviewDetails = reviewed && <>
+    <Attribution provenance={reviewed.review.provenance} />
+    <Digests>
+      <Digest label="Handler SHA-256" value={reviewed.review.handler_sha256} />
+      <Digest label="Review SHA-256" value={reviewed.review.review_sha256} />
+    </Digests>
+    <p className="field">Normalized handler diff</p>
+    <CodeBlock label="Normalized handler diff">{reviewed.review.diff}</CodeBlock>
+    <details>
+      <summary>Full candidate handler</summary>
+      <CodeBlock label="Full candidate handler">{reviewed.review.handler}</CodeBlock>
+    </details>
+  </>;
+
   return <div id="workspace-patch-lab" hidden={hidden}>
     <div className="intro">
       <p className="eyebrow">Operator console <span aria-hidden="true">/</span> Opt-in sandbox</p>
       <h1>Workspace Patch Lab</h1>
-      <p>Review and replay one workspace activation patch. Nothing is merged or deployed.</p>
+      <p>Verify a reproduction and review the patch and its test results.</p>
     </div>
+    <RichReview />
+    <VariantReview />
+    <NovaRepair />
+    {replay && receipt && receiptEndpoint && <section className={`panel ${styles.receipt}`} aria-labelledby="patch-lab-receipt">
+      <div className="panel-head">
+        <h2 id="patch-lab-receipt" ref={receiptHeading} tabIndex={-1}>Workspace activation receipt</h2>
+        <span className="badge" data-tone={receipt.status}>{receipt.status === "HOLD" ? "ON HOLD" : receipt.status}</span>
+      </div>
+      <p className={styles.receiptOutcome}>
+        {receipt.status === "VERIFIED" ? "The fix worked in the sandbox."
+          : receipt.status === "REJECTED" ? "The patch failed the workspace check."
+            : "PatchTrial could not confirm the fix."}
+      </p>
+      {receipt.status === "VERIFIED" && <p className="panel-description">
+        The workspace was active and belonged to the right customer. Trying again created no duplicate.
+      </p>}
+      <dl className={styles.receiptChecks}>
+        <div><dt>Before the fix</dt><dd><WorkspaceCount count={receipt.baseline.states_after_each_attempt[0]?.workspace_count} /></dd></div>
+        <div><dt>After the patch</dt><dd><WorkspaceCount count={receipt.candidate?.states_after_each_attempt[0]?.workspace_count} /></dd></div>
+        <div><dt>After trying again</dt><dd><WorkspaceCount count={receipt.candidate?.states_after_each_attempt[1]?.workspace_count} /></dd></div>
+      </dl>
+      {receipt.reason && <p className={`panel-description ${styles.wrap}`}>{receipt.reason}</p>}
+      <section className={styles.receiptDiff} aria-labelledby="patch-lab-receipt-diff">
+        <h3 id="patch-lab-receipt-diff">Code changes</h3>
+        {receipt.review.diff && <p className="panel-description">Line numbers refer to the normalized sandbox file.</p>}
+        <ReviewedDiff diff={receipt.review.diff} />
+      </section>
+      <div className={styles.receiptActions}>
+        <details>
+          <summary>Test details and checksums</summary>
+          <p className="panel-description">Case <code>{receipt.case_id}</code></p>
+          <ReplayEvidence title="Original replay" observation={receipt.baseline} />
+          {receipt.candidate && <ReplayEvidence title="Candidate replay" observation={receipt.candidate} />}
+          <Attribution provenance={receipt.review.provenance} />
+          <Digests>
+            <Digest label="Receipt SHA-256" value={replay.receipt_sha256} />
+            <Digest label="Expectation approval SHA-256" value={receipt.expectation_approval_sha256} />
+            <Digest label="Approval SHA-256" value={receipt.approval_sha256} />
+            <Digest label="Handler SHA-256" value={receipt.review.handler_sha256} />
+          </Digests>
+        </details>
+        <a className={`button ${styles.download}`} href={pending ? undefined : `${apiPath}${receiptEndpoint}`}
+          aria-disabled={pending || undefined} download={`patchtrial-${receiptFileId}.json`} onClick={downloadReceipt}>Download JSON receipt</a>
+      </div>
+    </section>}
     <div className="workspace">
       <div className="controls">
         <section className="panel" aria-labelledby="patch-lab-expectation">
@@ -332,7 +401,7 @@ export function PatchLab({ config, hidden }: { config: Config; hidden: boolean }
       <section className="panel evidence" aria-labelledby="patch-lab-evidence">
         <p className="eyebrow">03 / Evidence</p><h2 id="patch-lab-evidence">Review and replay evidence</h2>
         <p className="panel-description">Two activation attempts and a healthy control. The database decides the result.</p>
-        {run ? <ReplayEvidence title="Original baseline" observation={receipt?.baseline ?? run.baseline} /> : <p className="panel-description">Lock the expectation to run the original handler.</p>}
+        {!receipt && (run ? <ReplayEvidence title="Original baseline" observation={run.baseline} /> : <p className="panel-description">Lock the expectation to run the original handler.</p>)}
         <details>
           <summary>Original handler (read-only)</summary>
           <CodeBlock label="Original handler">{baseline_handler}</CodeBlock>
@@ -340,46 +409,14 @@ export function PatchLab({ config, hidden }: { config: Config; hidden: boolean }
         {hold && <section className={styles.subsection} aria-label="Candidate on hold">
           <span className="badge" data-tone="HOLD">HOLD</span><p className={`panel-description ${styles.wrap}`}>{hold.reason}</p>
         </section>}
-        {reviewed && <section className={styles.subsection} aria-labelledby="patch-lab-review">
+        {reviewed && !receipt && <section className={styles.subsection} aria-labelledby="patch-lab-review">
           <h3 id="patch-lab-review">Candidate review</h3>
-          <Attribution provenance={reviewed.review.provenance} />
-          <Digests>
-            <Digest label="Handler SHA-256" value={reviewed.review.handler_sha256} />
-            <Digest label="Review SHA-256" value={reviewed.review.review_sha256} />
-          </Digests>
-          <p className="field">Normalized handler diff</p>
-          <CodeBlock label="Normalized handler diff">{reviewed.review.diff}</CodeBlock>
-          <details>
-            <summary>Full candidate handler</summary>
-            <CodeBlock label="Full candidate handler">{reviewed.review.handler}</CodeBlock>
-          </details>
+          {reviewDetails}
           <div className="actions">
             <button className="button primary" type="button" disabled={pending || !canReplay} onClick={replayCandidate}>Approve review and replay</button>
           </div>
         </section>}
-        {replay && receipt && receiptEndpoint && <section className={styles.subsection} aria-labelledby="patch-lab-receipt">
-          <div className="panel-head">
-            <h3 id="patch-lab-receipt">Replay receipt</h3><span className="badge" data-tone={receipt.status}>{receipt.status}</span>
-          </div>
-          <p className="panel-description">Case <code>{receipt.case_id}</code></p>
-          {receipt.reason && <p className={`panel-description ${styles.wrap}`}>{receipt.reason}</p>}
-          {receipt.candidate ? <ReplayEvidence title="Candidate replay" observation={receipt.candidate} />
-            : <p className="panel-description">No candidate replay evidence was recorded.</p>}
-          <Digests><Digest label="Receipt SHA-256" value={replay.receipt_sha256} /></Digests>
-          <details>
-            <summary>Receipt approval and provenance</summary>
-            <Attribution provenance={receipt.review.provenance} />
-            <Digests>
-              <Digest label="Expectation approval SHA-256" value={receipt.expectation_approval_sha256} />
-              <Digest label="Approval SHA-256" value={receipt.approval_sha256} />
-              <Digest label="Handler SHA-256" value={receipt.review.handler_sha256} />
-            </Digests>
-          </details>
-          <div className="actions">
-            <a className={`button ${styles.download}`} href={pending ? undefined : `${apiPath}${receiptEndpoint}`}
-              aria-disabled={pending || undefined} download={`patchtrial-${receiptFileId}.json`} onClick={downloadReceipt}>Download JSON receipt</a>
-          </div>
-        </section>}
+        {reviewed && receipt && <details><summary>Candidate review</summary>{reviewDetails}</details>}
       </section>
     </div>
     <footer>Isolated workspace replay · Independent database checks · No production writes</footer>

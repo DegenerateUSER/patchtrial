@@ -32,6 +32,7 @@ from .run_store import RunStore, utc_now
 if TYPE_CHECKING:
     from .issue_connect_replay import DatasetteRuntime
     from .patch_lab_provider import LocalPatchProvider
+    from .repo_repro import Runtime as ReproductionRuntime
     from .self_host_api import SelfHostConfig
     from .team_api import TeamService
 
@@ -111,7 +112,8 @@ def create_app(*, planner: LocalPlanner | None = None, console_dir: Path = CONSO
                state_dir: Path | None = None, operators: Operators | None = None,
                team: "TeamService | None" = None, patch_lab: bool = False,
                patch_provider: "LocalPatchProvider | None" = None, issue_connect: bool = False,
-               issue_runtime: "DatasetteRuntime | None" = None, self_host: "SelfHostConfig | None" = None) -> FastAPI:
+               issue_runtime: "DatasetteRuntime | None" = None, self_host: "SelfHostConfig | None" = None,
+               reproduction: "ReproductionRuntime | None" = None) -> FastAPI:
     if team is not None and (operators is None or state_dir is None or planner is not None):
         raise ValueError("Team mode requires named operators and explicit durable state, and does not support model planning")
     if (patch_lab and (team is not None or planner is not None or (operators is not None and self_host is None))
@@ -124,6 +126,8 @@ def create_app(*, planner: LocalPlanner | None = None, console_dir: Path = CONSO
         raise ValueError("Self-host requires its own state and is separate from the guided opt-in runners and team mode")
     if self_host is not None and self_host.github.mode != "anonymous" and operators is None:
         raise ValueError("Use local console sign-in for authenticated GitHub reads")
+    if reproduction is not None and self_host is None:
+        raise ValueError("The generic reproduction lane is a self-host opt-in with its own private state")
 
     @asynccontextmanager
     async def lifespan(app):
@@ -157,6 +161,10 @@ def create_app(*, planner: LocalPlanner | None = None, console_dir: Path = CONSO
 
         app.include_router(github_connect_router(self_host.github))
         app.include_router(self_host_router(self_host))
+    if reproduction is not None:
+        from .repo_repro_api import reproduction_router
+
+        app.include_router(reproduction_router(reproduction))
     assets = console_dir / "_next" / "static"
     if assets.is_dir():
         app.mount("/_next/static", StaticFiles(directory=assets), name="next-assets")

@@ -4,19 +4,26 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { browserFetch } from "../lib/browser-session";
 import { DownloadLink } from "./download-link";
 import styles from "./issue-connect.module.css";
+import { RepoReproduction, useRepoReproduction } from "./repo-reproduction";
+import { countRichCases, RichReceiptView, RichScenarioList, type RichCases, type RichDownload, type RichReceipt, type RichResult } from "./rich-review";
 
 const endpoint = "/api/self-host";
 const github = "https://github.com/simonw/datasette";
+const richGithub = "https://github.com/Textualize/rich";
+const richBaseline = "3a109ccdffe5b2d0e30684a304fbd388e99ce57b";
 type Source = "github_branch" | "local_snapshot";
 type DraftProvider = "codex" | "openai";
-type Bug = { title: string; description: string; url?: string };
+type Bug = { title: string; description: string } & (
+  { kind: "github_issue"; url: string; github_id: number } | { kind: "pasted"; url?: never }
+);
 type Comparison = { above_three_point_five: number[]; above_negative_two: number[] };
 type Observed = { baseline: Comparison; reference: Comparison; control: { above_two: number[] } };
 type Plan = { steps: string[]; runtime_comparison?: { kind: string }; expectations: { baseline: Comparison; fixed: Comparison; control: { above_two: number[] } } };
 type Preview = {
-  status: "PROPOSED" | "NEEDS_RECIPE";
-  reason: string;
+  status: "PROPOSED" | "NEEDS_RECIPE" | "RICH_READY";
+  reason?: string;
   bug: Bug;
+  repository: GitHubConnection["repository"];
   baseline: { commit: string; tree: string };
   plan: Plan | null;
   proposal_id: string | null;
@@ -47,7 +54,8 @@ type Result = {
 };
 type Config = { enabled: boolean; github_mode: "anonymous" | "gh" | "app";
   local_snapshots: { id: string }[]; recipe: { verification_available: boolean };
-  draft_models: Record<DraftProvider, boolean> };
+  draft_models: Record<DraftProvider, boolean>; rich_available?: boolean; max_retries?: number; local_folders?: string[] };
+type RichPlan = { plan_id: string; plan_sha256: string; cases: RichCases; baseline: RichResult };
 type GitHubConnection = {
   mode: Config["github_mode"];
   repository: { id: number; repository: string; url: string; private: boolean; default_branch: string };
@@ -89,7 +97,8 @@ export function useSelfHost() {
   return config;
 }
 
-export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hidden: boolean; openPatchLab: (() => void) | null }) {
+export function SelfHost({ config, hidden }: { config: Config; hidden: boolean }) {
+  const reproduction = useRepoReproduction();
   const [repository, setRepository] = useState("");
   const [connection, setConnection] = useState<GitHubConnection | null>(null);
   const [baseline, setBaseline] = useState("");
@@ -106,6 +115,7 @@ export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hid
   const [snapshot, setSnapshot] = useState(config.local_snapshots[0]?.id ?? "");
   const [review, setReview] = useState<Review | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+  const [savedReview, setSavedReview] = useState<RichDownload | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const locked = useRef(false);
@@ -129,8 +139,22 @@ export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hid
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("bugReceipt");
+    if (!id || !/^[a-f0-9]{32}$/.test(id)) return;
+    const controller = new AbortController();
+    void browserFetch(`${endpoint}/receipts/${id}`, { signal: controller.signal, cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("The saved bug receipt could not be opened.");
+        const receipt = await response.json() as RichReceipt;
+        if (receipt.schema !== "patchtrial-rich-nova/v1") throw new Error("This saved review uses another receipt format.");
+        if (!controller.signal.aborted) setSavedReview({ receipt, receipt_sha256: response.headers.get("X-Receipt-Sha256") ?? "" });
+      }).catch((failure) => { if (!controller.signal.aborted) setError(failure.message); });
+    return () => controller.abort();
+  }, []);
+
   function resetEvidence() {
-    setPreview(null); setApproval(null); setReview(null); setResult(null); setError(""); setDraftConsent(false);
+    setPreview(null); setApproval(null); setReview(null); setResult(null); setSavedReview(null); setError(""); setDraftConsent(false);
   }
   async function act(label: string, task: () => Promise<void>) {
     if (locked.current) return;
@@ -263,6 +287,10 @@ export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hid
                 resetEvidence(); setRepository(github); setBaseline("f40d838429f0c3ef963bb1561024b630f5f24804");
                 setIssueMode("github"); setIssueUrl(github + "/issues/1681");
               }}>Use Datasette example</button>
+              {config.rich_available && <button className="button" type="button" disabled={busy} onClick={() => {
+                resetEvidence(); setRepository(richGithub); setBaseline(richBaseline);
+                setIssueMode("github"); setIssueUrl(richGithub + "/issues/4260");
+              }}>Use Rich #4260</button>}
             </div>
           </form>
           <p role="status" className={styles.status}>{notice}</p>
@@ -289,15 +317,12 @@ export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hid
             {!approval.sources.developer.available && <p className="panel-description">{approval.sources.developer.reason}</p>}
 
           </form>
-          {openPatchLab && <details><summary className="field">Generate a fix with PatchTrial</summary>
-            <p className="panel-description">Model-generated fixes are available for the bundled workspace bug.</p>
-            <div className="actions"><button className="button" type="button" onClick={openPatchLab}>Open Workspace Patch Lab</button></div>
-          </details>}
         </section>}
       </div>
       <section className={`panel ${styles.evidence}`}>
         <h2 ref={planHeading} tabIndex={-1}>Reproduction plan</h2>
-        {!preview && <p className="panel-description">Select the original commit and a bug to start.</p>}
+        {!preview && !savedReview && <p className="panel-description">Select the original commit and a bug to start.</p>}
+        {savedReview && <SelfHostRichReceipt run={savedReview} />}
         {preview && <>
           <h3>{preview.bug.url ? <a href={preview.bug.url} target="_blank" rel="noreferrer">{preview.bug.title}</a> : preview.bug.title}</h3>
           <p className="panel-description">Original <code>{preview.baseline.commit}</code></p>
@@ -311,7 +336,10 @@ export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hid
             <ComparisonTable baseline={preview.plan.expectations.baseline} reference={preview.plan.expectations.fixed} control={preview.plan.expectations.control} />
             <div className="actions"><button className="button" type="button" onClick={approve} disabled={busy || Boolean(approval)}>
               {approval ? "Reproduction plan approved" : "Approve reproduction plan"}</button></div>
-          </> : <>
+          </> : preview.status === "RICH_READY" && preview.draft_id && preview.draft_sha256
+            ? <RichBugFlow key={preview.draft_id} config={config} draftId={preview.draft_id} draftSha={preview.draft_sha256}
+                act={act} busy={busy} />
+            : <>
             <p className="panel-description">{preview.reason}</p>
             {preview.draft_id && <details>
               <summary>Ask a model to match a recipe</summary>
@@ -330,6 +358,13 @@ export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hid
               <div className="actions"><button className="button" type="button" onClick={suggestPlan}
                 disabled={busy || !draftConsent || !config.draft_models[draftProvider]}>Suggest a reproduction plan</button></div>
             </details>}
+            {reproduction && preview.status === "NEEDS_RECIPE" && issueMode === "github" &&
+              preview.repository?.private === false && preview.bug.kind === "github_issue" && preview.bug.url &&
+              <RepoReproduction
+                key={JSON.stringify([preview.repository.id, preview.repository.url, preview.bug.github_id, preview.bug.url,
+                  preview.baseline.commit, preview.draft_id, preview.draft_sha256])}
+                config={reproduction} repositoryUrl={preview.repository.url} issueUrl={preview.bug.url}
+                baselineCommit={preview.baseline.commit} busy={busy} />}
           </>}
         </>}
         {review && <section className={styles.receipt}>
@@ -352,4 +387,116 @@ export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hid
       </section>
     </div>
   </div>;
+}
+
+function SelfHostRichReceipt({ run }: { run: RichDownload }) {
+  const id = run.receipt.receipt_id;
+  return <RichReceiptView key={id} run={run} downloadUrl={`${endpoint}/receipts/${id}`} savedUrl={`?bugReceipt=${id}`} />;
+}
+
+function RichBugFlow({ config, draftId, draftSha, act, busy }: {
+  config: Config; draftId: string; draftSha: string; busy: boolean;
+  act: (notice: string, work: () => Promise<void>) => Promise<void>;
+}) {
+  const model = config.draft_models.codex ? "codex" : config.draft_models.openai ? "openai" : null;
+  const [planning, setPlanning] = useState<DraftProvider | "reviewed">(model ?? "reviewed");
+  const [planningConsent, setPlanningConsent] = useState(false);
+  const [plan, setPlan] = useState<RichPlan | null>(null);
+  const [source, setSource] = useState<Source | "nova">(model ? "nova" : "github_branch");
+  const [provider, setProvider] = useState<DraftProvider>(model ?? "codex");
+  const [consent, setConsent] = useState(false);
+  const [retries, setRetries] = useState(2);
+  const [branch, setBranch] = useState("");
+  const folders = config.local_folders ?? [];
+  const [folder, setFolder] = useState(folders[0] ?? "");
+  const [run, setRun] = useState<RichDownload | null>(null);
+
+  function verifyPlan(event: FormEvent) {
+    event.preventDefault();
+    const provider = planning === "reviewed" ? null : planning;
+    void act("Synapse is replaying Rich #4260 on the original commit…", async () => {
+      setPlan(await api<RichPlan>("/rich/plan", { draft_id: draftId, draft_sha256: draftSha,
+        provider, consent: provider !== null && planningConsent }));
+    });
+  }
+
+  function verifyPatch(event: FormEvent) {
+    event.preventDefault();
+    if (!plan) return;
+    const candidate = source === "nova" ? { source, provider, consent, max_retries: retries } :
+      { source: "developer", developer: source === "github_branch" ? { kind: source, branch: branch.trim() }
+        : { kind: source, snapshot_id: folder } };
+    setRun(null);
+    void act(source === "nova" ? "Nova is proposing a fix and Synapse is checking it…"
+      : "Synapse is checking the selected developer fix…", async () => {
+      setRun(await api<RichDownload>("/rich/run", { plan_id: plan.plan_id, plan_sha256: plan.plan_sha256, candidate }));
+    });
+  }
+
+  return <>
+    {!plan ? <form className={styles.receipt} onSubmit={verifyPlan}>
+      <h3>Test the original commit</h3>
+      <label className="field" htmlFor="self-host-rich-planning">Test plan</label>
+      <select id="self-host-rich-planning" value={planning} disabled={busy} onChange={(event) => {
+        setPlanning(event.target.value as typeof planning); setPlanningConsent(false);
+      }}>
+        <option value="reviewed">Use the reviewed issue reproduction</option>
+        <option value="codex" disabled={!config.draft_models.codex}>Draft with my Codex subscription</option>
+        <option value="openai" disabled={!config.draft_models.openai}>Draft with my OpenAI API key</option>
+      </select>
+      {planning !== "reviewed" && <label className="field"><input type="checkbox" checked={planningConsent} disabled={busy}
+        onChange={(event) => setPlanningConsent(event.target.checked)} />{" "}Send the public reproduction and reviewed repository context to the model.</label>}
+      <div className="actions"><button className="button primary" disabled={busy || (planning !== "reviewed" && !planningConsent)}>Verify original reproduction</button></div>
+    </form> : <section className={styles.receipt} aria-label="Locked reproduction">
+      <div className="panel-head"><h3>Verified reproduction</h3><span className="badge" data-tone="VERIFIED">LOCKED</span></div>
+      <p className="panel-description">Synapse reproduced the original crash. The same {plan.baseline.checks} checks across {countRichCases(plan.cases)} scenarios will run on the patch.</p>
+      <RichScenarioList cases={plan.cases} />
+      <form onSubmit={verifyPatch}>
+        <fieldset disabled={busy} className={styles.sources}>
+          <legend className="field">Approve the locked plan and choose a fix</legend>
+          <label className="field" htmlFor="self-host-rich-source">Who supplies the fix?</label>
+          <select id="self-host-rich-source" value={source} onChange={(event) => {
+            setSource(event.target.value as typeof source); setConsent(false);
+          }}>
+            <option value="nova" disabled={!model}>Nova</option>
+            <option value="github_branch">Developer · GitHub branch</option>
+            <option value="local_snapshot" disabled={!folders.length}>Developer · Local folder</option>
+          </select>
+          {source === "nova" && <>
+            <label className="field" htmlFor="self-host-rich-provider">Nova model connection</label>
+            <select id="self-host-rich-provider" value={provider} onChange={(event) => {
+              setProvider(event.target.value as DraftProvider); setConsent(false);
+            }}>
+              <option value="codex" disabled={!config.draft_models.codex}>Use my Codex subscription</option>
+              <option value="openai" disabled={!config.draft_models.openai}>Use my OpenAI API key</option>
+            </select>
+            <label className="field" htmlFor="self-host-rich-retries">Max retries</label>
+            <select id="self-host-rich-retries" value={retries} onChange={(event) => setRetries(Number(event.target.value))}>
+              {Array.from({ length: (config.max_retries ?? 0) + 1 }, (_, index) => <option key={index}>{index}</option>)}
+            </select>
+            <label className="field"><input type="checkbox" checked={consent}
+              onChange={(event) => setConsent(event.target.checked)} />{" "}Send reviewed public source and locked test observations to the model.</label>
+          </>}
+          {source === "github_branch" && <>
+            <label className="field" htmlFor="self-host-rich-branch">Patched GitHub branch</label>
+            <input id="self-host-rich-branch" className={styles.urlInput} value={branch} required maxLength={120}
+              onChange={(event) => setBranch(event.target.value)} />
+            <p className="panel-description">Stage the branch in the enrolled local Git checkout before running.</p>
+          </>}
+          {source === "local_snapshot" && <>
+            <label className="field" htmlFor="self-host-rich-folder">Patched folder on this runner</label>
+            <select id="self-host-rich-folder" value={folder} onChange={(event) => setFolder(event.target.value)}>
+              {folders.map((name) => <option key={name}>{name}</option>)}
+            </select>
+          </>}
+          <div className="actions"><button className="button primary"
+            disabled={busy || (source === "nova" ? !consent || !config.draft_models[provider] :
+              source === "github_branch" ? !branch.trim() : !folder)}>
+            {source === "nova" ? "Approve plan and run Nova" : "Approve plan and test developer patch"}
+          </button></div>
+        </fieldset>
+      </form>
+    </section>}
+    {run && <SelfHostRichReceipt run={run} />}
+  </>;
 }

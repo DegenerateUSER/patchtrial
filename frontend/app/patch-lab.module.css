@@ -67,5 +67,72 @@
 
 .subsection { margin-top: .85rem; padding-top: .8rem; border-top: 1px solid var(--stroke); }
 .subsection h3 { font-size: 1rem; font-weight: 650; }
+.receipt { margin-block-end: 1rem; }
+.repairTitle { font-size: 1rem; font-weight: 650; color: var(--ink); }
+.variantInput { display: block; margin-block-start: .4rem; width: 100%; min-height: 44px; padding: .5rem .65rem; background: var(--raised); border: 1px solid var(--stroke); border-radius: 7px; color: var(--ink); font: inherit; }
+.variantPlanInputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .65rem; }
+.variantGroup { border-block-start: 1px solid var(--stroke); padding-block: .35rem; }
+.variantGroup > summary { color: var(--ink); font-weight: 650; }
+.variantTable { border-collapse: collapse; table-layout: fixed; width: 100%; font-size: .82rem; }
+.variantTable th, .variantTable td { vertical-align: top; padding: .42rem .3rem; border-block-end: 1px solid var(--stroke); overflow-wrap: anywhere; }
+.variantTable th:first-child { width: 52%; text-align: start; }
+.variantTable th[scope="row"] { font-weight: 550; }
+.variantTable td { text-align: center; }
+.variantTable td[data-verdict="PASSED"] { color: var(--pass); }
+.variantTable td[data-verdict="REJECTED"] { color: var(--danger); }
+.variantTable summary { min-height: 28px; font-weight: 400; }
+.variantObservations { display: grid; gap: .18rem; font-size: .76rem; }
+.variantObservations dd { margin: 0 0 .3rem; color: var(--ink); overflow-wrap: anywhere; font-family: var(--mono); }
+.receipt h2 { scroll-margin-block-start: 1rem; }
+.receiptOutcome { margin-top: .6rem; font-size: 1.15rem; font-weight: 650; }
+.receiptChecks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .9rem 1.5rem;
+  margin-block: 1rem;
+  padding-block: .85rem;
+  border-block: 1px solid var(--stroke);
+}
+.receiptChecks dt { color: var(--muted); font-size: .85rem; }
+.receiptChecks dd { margin: .15rem 0 0; font-size: 1.03rem; font-weight: 650; }
+.receiptDiff { margin-block: 1rem 1.1rem; }
+.receiptDiff h3 { font-size: 1.02rem; }
+.diff { margin-top: .55rem; border: 1px solid var(--stroke); border-radius: 7px; overflow: hidden; }
+.diffHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .2rem .8rem;
+  padding: .48rem .65rem;
+  background: var(--raised);
+  font-size: .82rem;
+}
+.diffHeader code { font-size: inherit; font-weight: 650; }
+.diffAdded { color: var(--pass); }
+.diffRemoved { color: var(--danger); }
+.diffTable { width: 100%; table-layout: fixed; border-collapse: collapse; font: .78rem/1.55 var(--mono); }
+.diffNumber { width: 3.65rem; }
+.diffTable th, .diffTable td { padding: .22rem .45rem; text-align: start; vertical-align: top; }
+.diffTable th { border-block: 1px solid var(--stroke); color: var(--muted); font-size: .73rem; font-weight: 600; }
+.diffTable td:nth-child(-n+2) { color: var(--muted); font-variant-numeric: tabular-nums; }
+.diffTable code { font: inherit; }
+.diffTable tr[data-kind="hunk"] td { background: var(--raised); }
+.diffTable tr[data-kind="removed"] td { background: color-mix(in srgb, var(--danger) 10%, var(--surface)); }
+.diffTable tr[data-kind="added"] td { background: color-mix(in srgb, var(--pass) 10%, var(--surface)); }
+.diffTable tr[data-kind="removed"] .diffSign { color: var(--danger); }
+.diffTable tr[data-kind="added"] .diffSign { color: var(--pass); }
+.diffLine { display: grid; grid-template-columns: 1em minmax(0, 1fr); }
+.diffLine code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.visuallyHidden { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+.receiptActions { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .4rem 1rem; }
+.receiptActions details[open] { flex-basis: 100%; }
+
+@media (max-width: 520px) {
+  .receiptChecks { grid-template-columns: 1fr; }
+  .diffNumber { width: 2.75rem; }
+  .diffTable th, .diffTable td { padding-inline: .3rem; }
+}
+
 .download { display: inline-flex; align-items: center; text-decoration: none; }
 .download[aria-disabled="true"] { opacity: .55; }

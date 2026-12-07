@@ -101,6 +101,11 @@ function DemoConsole({ openTeam, sessionControl }: { openTeam?: () => void; sess
   const [selfHostOpen, setSelfHostOpen] = useState(false);
   const [issueOpen, setIssueOpen] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (patchLab && (params.has("richReceipt") || params.has("richPlan"))) setLabOpen(true);
+    if (selfHost && params.has("bugReceipt")) setSelfHostOpen(true);
+  }, [patchLab, selfHost]);
   const [catalog, setCatalog] = useState<CaseCatalog | null>(null);
   const [caseId, setCaseId] = useState("");
   const [alertDraft, setAlertDraft] = useState("");
@@ -235,8 +240,7 @@ function DemoConsole({ openTeam, sessionControl }: { openTeam?: () => void; sess
           {sessionControl}
         </div>
       </header>
-      {selfHost && <SelfHost config={selfHost} hidden={!selfHostOpen}
-        openPatchLab={patchLab ? () => { setSelfHostOpen(false); setLabOpen(true); } : null} />}
+      {selfHost && <SelfHost config={selfHost} hidden={!selfHostOpen} />}
       {patchLab && <PatchLab config={patchLab} hidden={!labOpen} />}
       {issueConnect && <IssueConnect hidden={!issueOpen}
         openNova={patchLab ? () => { setIssueOpen(false); setLabOpen(true); } : null} />}
