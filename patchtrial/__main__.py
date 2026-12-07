@@ -70,6 +70,9 @@ def main():
     serve.add_argument("--patch-lab", action="store_true", help="Enable the isolated Nova workspace Patch Lab")
     serve.add_argument("--patch-model-port", type=int, help="Loopback inference port for Patch Lab generation")
     serve.add_argument("--patch-model", help="Exact local model alias for Patch Lab generation")
+    serve.add_argument("--issue-connect", action="store_true", help="Enable anonymous public GitHub issue intake")
+    serve.add_argument("--issue-datasette-git-dir", type=Path, help="Staged trusted Git objects for reviewed Datasette #1681")
+    serve.add_argument("--issue-datasette-python", type=Path, help="Reviewed Datasette #1681 venv's bin/python")
     operators = commands.add_parser("operators", help="Create operator credentials for the loopback console")
     operators.add_argument("--file", type=Path, required=True, help="New private operator file")
     operators.add_argument("names", nargs="+", help="Distinct lowercase operator names")
@@ -158,6 +161,12 @@ def main():
         if ((args.patch_model_port is None) != (args.patch_model is None) or args.patch_model_port == args.port
                 or (args.patch_model is not None and not args.patch_lab)):
             parser.error("Provide --patch-model and --patch-model-port together on a separate port with --patch-lab")
+        if args.issue_connect and (args.state_dir is None or args.port in (18770, 18771, 18091)
+                or any(item is not None for item in (args.team_config, args.operators_file, args.model))):
+            parser.error("--issue-connect requires a separate --state-dir and port, without team, operator or planner mode")
+        if ((args.issue_datasette_git_dir is None) != (args.issue_datasette_python is None)
+                or (args.issue_datasette_python is not None and not args.issue_connect)):
+            parser.error("Provide both staged Datasette paths together with --issue-connect")
         import uvicorn
         from .operators import Operators
         from .planner import LocalPlanner
@@ -169,6 +178,11 @@ def main():
                 from .patch_lab_provider import LocalPatchProvider
 
                 patch_provider = LocalPatchProvider(args.patch_model_port, args.patch_model)
+            issue_runtime = None
+            if args.issue_datasette_git_dir is not None and args.issue_datasette_python is not None:
+                from .issue_connect_replay import DatasetteRuntime
+
+                issue_runtime = DatasetteRuntime(args.issue_datasette_git_dir, args.issue_datasette_python)
             operator_config = None if args.operators_file is None else Operators.load(args.operators_file)
             team = None
             if args.team_config is not None:
@@ -182,7 +196,8 @@ def main():
             parser.error(str(exc))
         state_dir = args.state_dir or Path.home() / ".local" / "state" / "patchtrial"
         uvicorn.run(create_app(planner=planner, state_dir=state_dir, operators=operator_config, team=team,
-                               patch_lab=args.patch_lab, patch_provider=patch_provider),
+                               patch_lab=args.patch_lab, patch_provider=patch_provider,
+                               issue_connect=args.issue_connect, issue_runtime=issue_runtime),
                     host="127.0.0.1", port=args.port, proxy_headers=False, access_log=False)
         return 0
     if args.command == "burn-in":

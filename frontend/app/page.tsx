@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { checkBrowserSession, endBrowserSession, sessionExpired } from "../lib/browser-session";
 import { fetchApi, plannerLabel, type Approval, type CaseCatalog, type Proposal, type Trial } from "../lib/trial";
 import { receiptLocation, type ReceiptLocation } from "../lib/team-receipt";
+import { IssueConnect, useIssueConnect } from "./issue-connect";
 import { PatchLab, usePatchLabAvailability } from "./patch-lab";
 import { TrialEvidence } from "./trial-evidence";
 import { getTeam, SavedTeamReceipt, TeamWorkspace, type Team } from "./team-workspace";
@@ -94,6 +95,8 @@ function ConsoleWorkspace({ sessionControl }: { sessionControl: ReactNode }) {
 
 function DemoConsole({ openTeam, sessionControl }: { openTeam?: () => void; sessionControl: ReactNode }) {
   const patchLab = usePatchLabAvailability();
+  const issueConnect = useIssueConnect();
+  const [issueOpen, setIssueOpen] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
   const [catalog, setCatalog] = useState<CaseCatalog | null>(null);
   const [caseId, setCaseId] = useState("");
@@ -216,9 +219,11 @@ function DemoConsole({ openTeam, sessionControl }: { openTeam?: () => void; sess
         <Wordmark />
         <div className="topbar-end">
           {openTeam && <button className="button small" type="button" onClick={openTeam}>Team inbox</button>}
+          {issueConnect && <button className="button small" type="button" aria-controls="issue-connect" aria-expanded={issueOpen}
+            onClick={() => { setLabOpen(false); setIssueOpen(!issueOpen); }}>{issueOpen ? "Back to guided demo" : "Connect a GitHub issue"}</button>}
           {patchLab && <button className="button small" type="button" aria-controls="workspace-patch-lab" aria-expanded={labOpen}
-            onClick={() => setLabOpen((open) => !open)}>{labOpen ? "Back to guided demo" : "Workspace Patch Lab"}</button>}
-          {!labOpen && <>
+            onClick={() => { setIssueOpen(false); setLabOpen(!labOpen); }}>{labOpen ? "Back to guided demo" : "Workspace Patch Lab"}</button>}
+          {!labOpen && !issueOpen && <>
             <span id="mode" className="mode" title={mode}><i aria-hidden="true" />{plannerLabel(mode)}</span>
             <button id="reset" className="button small" type="button" disabled={!catalog || busy} onClick={reset}>Reset console</button>
           </>}
@@ -226,7 +231,9 @@ function DemoConsole({ openTeam, sessionControl }: { openTeam?: () => void; sess
         </div>
       </header>
       {patchLab && <PatchLab config={patchLab} hidden={!labOpen} />}
-      <div hidden={labOpen}>
+      {issueConnect && <IssueConnect hidden={!issueOpen}
+        openNova={patchLab ? () => { setIssueOpen(false); setLabOpen(true); } : null} />}
+      <div hidden={labOpen || issueOpen}>
       <div className="intro">
         <p className="eyebrow">Operator console <span aria-hidden="true">/</span> Local sandbox</p>
         <h1>Incident replay</h1>
