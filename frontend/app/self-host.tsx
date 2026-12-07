@@ -1,0 +1,295 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { browserFetch } from "../lib/browser-session";
+import { DownloadLink } from "./download-link";
+import styles from "./issue-connect.module.css";
+
+const endpoint = "/api/self-host";
+const github = "https://github.com/simonw/datasette";
+type Source = "github_branch" | "local_snapshot";
+type DraftProvider = "codex" | "openai";
+type Bug = { title: string; description: string; url?: string };
+type Comparison = { above_three_point_five: number[]; above_negative_two: number[] };
+type Observed = { baseline: Comparison; reference: Comparison; control: { above_two: number[] } };
+type Plan = { steps: string[]; expectations: { baseline: Comparison; fixed: Comparison; control: { above_two: number[] } } };
+type Preview = {
+  status: "PROPOSED" | "NEEDS_RECIPE";
+  reason: string;
+  bug: Bug;
+  baseline: { commit: string; tree: string };
+  plan: Plan | null;
+  proposal_id: string | null;
+  proposal_sha256: string | null;
+  draft_id?: string | null;
+  draft_sha256?: string | null;
+  plan_assistance?: { provider: DraftProvider };
+};
+type Approval = {
+  approval_id: string;
+  approval_sha256: string;
+  sources: { developer: { available: boolean; reason: string; kinds: Source[] }; model: { available: boolean; reason: string } };
+};
+type Review = {
+  status: "READY_FOR_VERIFICATION" | "NOT_REVIEWED";
+  reason: string;
+  candidate_id: string | null;
+  candidate_sha256: string | null;
+  candidate: { kind: Source; branch: string | null; snapshot_id: string | null; commit: string; tree: string };
+};
+type Result = {
+  status: "VERIFIED" | "HOLD";
+  reason: string | null;
+  observed: Observed | null;
+  mcp_calls: number | null;
+  receipt_id: string;
+  receipt_sha256: string;
+};
+type Config = { enabled: boolean; github_mode: "anonymous" | "gh" | "app";
+  local_snapshots: { id: string }[]; recipe: { verification_available: boolean };
+  draft_models: Record<DraftProvider, boolean> };
+const githubModes = { anonymous: "Public GitHub access", gh: "Existing GitHub CLI sign-in", app: "GitHub App installation" };
+
+function ComparisonTable({ baseline, reference, control }: Observed) {
+  function rows(values: number[]) { return values.length ? values.join(", ") : "No rows"; }
+  return <table className="team-observations">
+    <thead><tr><th scope="col">Filter</th><th scope="col">Original</th><th scope="col">Candidate</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Above 3.5</th><td>{rows(baseline.above_three_point_five)}</td><td>{rows(reference.above_three_point_five)}</td></tr>
+      <tr><th scope="row">Above −2</th><td>{rows(baseline.above_negative_two)}</td><td>{rows(reference.above_negative_two)}</td></tr>
+      <tr><th scope="row">Above 2 (control)</th><td>{rows(control.above_two)}</td><td>{rows(control.above_two)}</td></tr>
+    </tbody>
+  </table>;
+}
+
+async function api<T>(path: string, body?: object) {
+  const response = await browserFetch(endpoint + path, {
+    method: body ? "POST" : "GET", cache: "no-store", redirect: "error",
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const value = await response.json();
+  if (!response.ok) throw new Error(typeof value.detail === "string" ? value.detail : "The review step could not finish.");
+  return value as T;
+}
+
+export function useSelfHost() {
+  const [config, setConfig] = useState<Config | null>(null);
+  useEffect(() => {
+    let active = true;
+    void api<Config>("").then((value) => { if (active && value.enabled) setConfig(value); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+  return config;
+}
+
+export function SelfHost({ config, hidden, openPatchLab }: { config: Config; hidden: boolean; openPatchLab: (() => void) | null }) {
+  const [repository, setRepository] = useState("");
+  const [baseline, setBaseline] = useState("");
+  const [issueMode, setIssueMode] = useState<"github" | "manual">("github");
+  const [issueUrl, setIssueUrl] = useState("");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [draftProvider, setDraftProvider] = useState<DraftProvider>("codex");
+  const [draftConsent, setDraftConsent] = useState(false);
+  const [approval, setApproval] = useState<Approval | null>(null);
+  const [source, setSource] = useState<Source>("github_branch");
+  const [branch, setBranch] = useState("");
+  const [snapshot, setSnapshot] = useState(config.local_snapshots[0]?.id ?? "");
+  const [review, setReview] = useState<Review | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const locked = useRef(false);
+  const planHeading = useRef<HTMLHeadingElement>(null);
+  const fixHeading = useRef<HTMLHeadingElement>(null);
+  const receiptHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => { if (preview) planHeading.current?.focus(); }, [preview]);
+  useEffect(() => { if (approval) fixHeading.current?.focus(); }, [approval]);
+  useEffect(() => { if (result) receiptHeading.current?.focus(); }, [result]);
+
+  function resetEvidence() {
+    setPreview(null); setApproval(null); setReview(null); setResult(null); setError(""); setDraftConsent(false);
+  }
+  async function act(label: string, task: () => Promise<void>) {
+    if (locked.current) return;
+    locked.current = true;
+    setError(""); setNotice(label);
+    try { await task(); }
+    catch (failure) { setError(failure instanceof Error ? failure.message : "The review step failed."); }
+    finally { locked.current = false; setNotice(""); }
+  }
+  function inspect(event: FormEvent) {
+    event.preventDefault();
+    resetEvidence();
+    void act("Reading GitHub and resolving the original commit…", async () => {
+      const ref = baseline.trim();
+      setPreview(await api<Preview>("/intake", {
+        repository_url: repository.trim(), baseline: { kind: /^[a-f0-9]{40}$/.test(ref) ? "commit" : "branch", value: ref },
+        bug: issueMode === "github" ? { kind: "github_issue", url: issueUrl.trim() }
+          : { kind: "pasted", title: title.trim(), description: description.trim() },
+      }));
+    });
+  }
+  function suggestPlan() {
+    if (!preview?.draft_id || !preview.draft_sha256 || !draftConsent) return;
+    const { draft_id, draft_sha256 } = preview;
+    setDraftConsent(false);
+    setPreview({ ...preview, draft_id: null, draft_sha256: null });
+    void act("Asking the selected model to match a reviewed recipe…", async () => {
+      setPreview(await api<Preview>("/draft-plan", { draft_id, draft_sha256, provider: draftProvider, consent: true }));
+    });
+  }
+  function approve() {
+    if (!preview?.proposal_id || !preview.proposal_sha256) return;
+    const { proposal_id, proposal_sha256 } = preview;
+    void act("Locking the original commit and approved test…", async () => {
+      setApproval(await api("/approve", { proposal_id, proposal_sha256 }));
+    });
+  }
+  function stage(event: FormEvent) {
+    event.preventDefault();
+    if (!approval) return;
+    setReview(null); setResult(null);
+    const developer = source === "github_branch" ? { kind: source, branch: branch.trim() } : { kind: source, snapshot_id: snapshot };
+    const { approval_id, approval_sha256 } = approval;
+    void act("Resolving the exact candidate…", async () => {
+      setReview(await api<Review>("/candidate", { approval_id, approval_sha256, source: "developer", developer }));
+    });
+  }
+  function replay() {
+    if (!approval || !review?.candidate_id || !review.candidate_sha256) return;
+    const { approval_id, approval_sha256 } = approval;
+    const { candidate_id, candidate_sha256 } = review;
+    void act("Running the approved comparison…", async () => setResult(await api<Result>("/verify", {
+      approval_id, approval_sha256, candidate_id, candidate_sha256,
+    })));
+  }
+
+  const busy = Boolean(notice);
+  return <div id="self-host-review" hidden={hidden}>
+    <div className="intro"><h1>Review a bug</h1><p>Connect GitHub, review the test, and choose who supplies the fix.</p></div>
+    <div className="workspace">
+      <div className="controls">
+        <section className="panel" aria-labelledby="self-host-project">
+          <h2 id="self-host-project">Repository and bug</h2>
+          <form onSubmit={inspect}>
+            <label className="field" htmlFor="self-host-repo">GitHub repository URL</label>
+            <input id="self-host-repo" className={styles.urlInput} type="url" value={repository} required maxLength={200} disabled={busy}
+              onChange={(event) => { resetEvidence(); setRepository(event.target.value); }} />
+            <details><summary className="field">GitHub access · {githubModes[config.github_mode]}</summary>
+              <p className="panel-description">For a private repo, configure your existing GitHub CLI sign-in or a restricted GitHub App installation on the runner.</p>
+            </details>
+            <label className="field" htmlFor="self-host-baseline">Original GitHub branch or commit</label>
+            <input id="self-host-baseline" className={styles.urlInput} value={baseline} required placeholder="main" maxLength={128} disabled={busy}
+              onChange={(event) => { resetEvidence(); setBaseline(event.target.value); }} />
+            <label className="field" htmlFor="self-host-input">Bug source</label>
+            <select id="self-host-input" value={issueMode} disabled={busy} onChange={(event) => { resetEvidence(); setIssueMode(event.target.value as typeof issueMode); }}>
+              <option value="github">GitHub issue</option><option value="manual">Enter a bug</option>
+            </select>
+            {issueMode === "github" ? <>
+              <label className="field" htmlFor="self-host-issue">GitHub issue URL</label>
+              <input id="self-host-issue" className={styles.urlInput} type="url" value={issueUrl} required maxLength={200} disabled={busy}
+                onChange={(event) => { resetEvidence(); setIssueUrl(event.target.value); }} />
+            </> : <>
+              <label className="field" htmlFor="self-host-title">Bug title</label>
+              <input id="self-host-title" className={styles.urlInput} value={title} required maxLength={160} disabled={busy}
+                onChange={(event) => { resetEvidence(); setTitle(event.target.value); }} />
+              <label className="field" htmlFor="self-host-description">What happened and what did you expect?</label>
+              <textarea id="self-host-description" className={styles.urlInput} value={description} required rows={4} maxLength={3600} disabled={busy}
+                onChange={(event) => { resetEvidence(); setDescription(event.target.value); }} />
+            </>}
+            <div className="actions">
+              <button className="button primary" disabled={busy}>Review reproduction plan</button>
+              <button className="button" type="button" disabled={busy} onClick={() => {
+                resetEvidence(); setRepository(github); setBaseline("f40d838429f0c3ef963bb1561024b630f5f24804");
+                setIssueMode("github"); setIssueUrl(github + "/issues/1681");
+              }}>Use Datasette example</button>
+            </div>
+          </form>
+          <p role="status" className={styles.status}>{notice}</p>
+          {error && <p role="alert" className="failure">{error}</p>}
+        </section>
+        {approval && <section className="panel">
+          <h2 ref={fixHeading} tabIndex={-1}>Fix source</h2>
+          <form onSubmit={stage}>
+            <label className="field" htmlFor="self-host-source">Who supplies the fix?</label>
+            <select id="self-host-source" value={source} disabled={busy} onChange={(event) => {
+              setSource(event.target.value as Source); setReview(null); setResult(null);
+            }}>
+              <option value="github_branch">Developer · GitHub branch</option>
+              <option value="local_snapshot" disabled={!approval.sources.developer.kinds.includes("local_snapshot")}>Developer · Local folder</option>
+            </select>
+            {source === "github_branch" && <><label className="field" htmlFor="self-host-branch">Patched GitHub branch</label>
+              <input id="self-host-branch" className={styles.urlInput} value={branch} required maxLength={128} disabled={busy}
+                onChange={(event) => { setBranch(event.target.value); setReview(null); setResult(null); }} /></>}
+            {source === "local_snapshot" && <><label className="field" htmlFor="self-host-folder">Patched folder on this runner</label>
+              <select id="self-host-folder" value={snapshot} disabled={busy} onChange={(event) => { setSnapshot(event.target.value); setReview(null); setResult(null); }}>
+                {config.local_snapshots.map(({id}) => <option value={id} key={id}>{id}</option>)}
+              </select></>}
+            <div className="actions"><button className="button primary" disabled={busy || !approval.sources.developer.available}>Review developer candidate</button></div>
+            {!approval.sources.developer.available && <p className="panel-description">{approval.sources.developer.reason}</p>}
+
+          </form>
+          {openPatchLab && <details><summary className="field">Generate a fix with PatchTrial</summary>
+            <p className="panel-description">Model-generated fixes are available for the bundled workspace bug.</p>
+            <div className="actions"><button className="button" type="button" onClick={openPatchLab}>Open Workspace Patch Lab</button></div>
+          </details>}
+        </section>}
+      </div>
+      <section className={`panel ${styles.evidence}`}>
+        <h2 ref={planHeading} tabIndex={-1}>Reproduction plan</h2>
+        {!preview && <p className="panel-description">Select the original commit and a bug to start.</p>}
+        {preview && <>
+          <h3>{preview.bug.url ? <a href={preview.bug.url} target="_blank" rel="noreferrer">{preview.bug.title}</a> : preview.bug.title}</h3>
+          <p className="panel-description">Original <code>{preview.baseline.commit}</code></p>
+          {preview.bug.description && <details><summary>Bug description</summary><p className={styles.issueText}>{preview.bug.description}</p></details>}
+          {preview.plan ? <>
+            {preview.plan_assistance && <p className="panel-description">Suggested by {preview.plan_assistance.provider === "codex" ? "Codex" : "OpenAI"}. Review the steps before approving.</p>}
+            <ol>{preview.plan.steps.map((step) => <li key={step}>{step}</li>)}</ol>
+            <ComparisonTable baseline={preview.plan.expectations.baseline} reference={preview.plan.expectations.fixed} control={preview.plan.expectations.control} />
+            <div className="actions"><button className="button" type="button" onClick={approve} disabled={busy || Boolean(approval)}>
+              {approval ? "Reproduction plan approved" : "Approve reproduction plan"}</button></div>
+          </> : <>
+            <p className="panel-description">{preview.reason}</p>
+            {preview.draft_id && <details>
+              <summary>Ask a model to match a recipe</summary>
+              <label className="field" htmlFor="self-host-draft-model">Model connection for this draft</label>
+              <select id="self-host-draft-model" value={draftProvider} disabled={busy} onChange={(event) => {
+                setDraftProvider(event.target.value as DraftProvider); setDraftConsent(false);
+              }}>
+                <option value="codex">Use my Codex subscription</option><option value="openai">Bring an OpenAI API key</option>
+              </select>
+              {config.draft_models[draftProvider] ? <label className="field">
+                <input type="checkbox" checked={draftConsent} disabled={busy} onChange={(event) => setDraftConsent(event.target.checked)} />
+                {" "}Send this report title and description to the selected model provider.
+              </label> : <p className="panel-description">{draftProvider === "codex"
+                ? "Sign into Codex CLI on the runner and configure PATCHTRIAL_CODEX_HOME."
+                : "Set PATCHTRIAL_OPENAI_API_KEY and PATCHTRIAL_OPENAI_MODEL on the runner."}</p>}
+              <div className="actions"><button className="button" type="button" onClick={suggestPlan}
+                disabled={busy || !draftConsent || !config.draft_models[draftProvider]}>Suggest a reproduction plan</button></div>
+            </details>}
+          </>}
+        </>}
+        {review && <section className={styles.receipt}>
+          <h3>Candidate review</h3>
+          <p className="panel-description">{review.reason}</p>
+          <dl className="observations"><div><dt>Commit</dt><dd><code>{review.candidate.commit}</code></dd></div>
+            <div><dt>Source tree</dt><dd><code>{review.candidate.tree}</code></dd></div></dl>
+          {review.status === "READY_FOR_VERIFICATION" && <div className="actions"><button className="button primary" type="button" onClick={replay}
+            disabled={busy || Boolean(result)}>Approve candidate and run test</button></div>}
+        </section>}
+        {result && <section className={styles.receipt}>
+          <h3 ref={receiptHeading} tabIndex={-1}>Replay receipt <span className="badge" data-tone={result.status}>{result.status}</span></h3>
+          {result.reason && <p className="panel-description">{result.reason}</p>}
+          {result.observed && <ComparisonTable {...result.observed} />}
+          {result.mcp_calls !== null && <p className="muted">{result.mcp_calls} recorded Synapse calls</p>}
+          <div className="actions"><DownloadLink className="button" href={`${endpoint}/receipts/${encodeURIComponent(result.receipt_id)}`} filename={`patchtrial-${result.receipt_id}.json`}>Download JSON receipt</DownloadLink></div>
+          <details><summary>Receipt checksum</summary><code>{result.receipt_sha256}</code></details>
+        </section>}
+      </section>
+    </div>
+  </div>;
+}

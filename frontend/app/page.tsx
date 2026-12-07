@@ -5,6 +5,7 @@ import { checkBrowserSession, endBrowserSession, sessionExpired } from "../lib/b
 import { fetchApi, plannerLabel, type Approval, type CaseCatalog, type Proposal, type Trial } from "../lib/trial";
 import { receiptLocation, type ReceiptLocation } from "../lib/team-receipt";
 import { IssueConnect, useIssueConnect } from "./issue-connect";
+import { SelfHost, useSelfHost } from "./self-host";
 import { PatchLab, usePatchLabAvailability } from "./patch-lab";
 import { TrialEvidence } from "./trial-evidence";
 import { getTeam, SavedTeamReceipt, TeamWorkspace, type Team } from "./team-workspace";
@@ -96,6 +97,8 @@ function ConsoleWorkspace({ sessionControl }: { sessionControl: ReactNode }) {
 function DemoConsole({ openTeam, sessionControl }: { openTeam?: () => void; sessionControl: ReactNode }) {
   const patchLab = usePatchLabAvailability();
   const issueConnect = useIssueConnect();
+  const selfHost = useSelfHost();
+  const [selfHostOpen, setSelfHostOpen] = useState(false);
   const [issueOpen, setIssueOpen] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
   const [catalog, setCatalog] = useState<CaseCatalog | null>(null);
@@ -219,21 +222,25 @@ function DemoConsole({ openTeam, sessionControl }: { openTeam?: () => void; sess
         <Wordmark />
         <div className="topbar-end">
           {openTeam && <button className="button small" type="button" onClick={openTeam}>Team inbox</button>}
+          {selfHost && <button className="button small" type="button" aria-controls="self-host-review" aria-expanded={selfHostOpen}
+            onClick={() => { setLabOpen(false); setIssueOpen(false); setSelfHostOpen(!selfHostOpen); }}>{selfHostOpen ? "Back to guided demo" : "Review a bug"}</button>}
           {issueConnect && <button className="button small" type="button" aria-controls="issue-connect" aria-expanded={issueOpen}
-            onClick={() => { setLabOpen(false); setIssueOpen(!issueOpen); }}>{issueOpen ? "Back to guided demo" : "Connect a GitHub issue"}</button>}
+            onClick={() => { setSelfHostOpen(false); setLabOpen(false); setIssueOpen(!issueOpen); }}>{issueOpen ? "Back to guided demo" : "Connect a GitHub issue"}</button>}
           {patchLab && <button className="button small" type="button" aria-controls="workspace-patch-lab" aria-expanded={labOpen}
-            onClick={() => { setIssueOpen(false); setLabOpen(!labOpen); }}>{labOpen ? "Back to guided demo" : "Workspace Patch Lab"}</button>}
-          {!labOpen && !issueOpen && <>
+            onClick={() => { setSelfHostOpen(false); setIssueOpen(false); setLabOpen(!labOpen); }}>{labOpen ? "Back to guided demo" : "Workspace Patch Lab"}</button>}
+          {!labOpen && !issueOpen && !selfHostOpen && <>
             <span id="mode" className="mode" title={mode}><i aria-hidden="true" />{plannerLabel(mode)}</span>
             <button id="reset" className="button small" type="button" disabled={!catalog || busy} onClick={reset}>Reset console</button>
           </>}
           {sessionControl}
         </div>
       </header>
+      {selfHost && <SelfHost config={selfHost} hidden={!selfHostOpen}
+        openPatchLab={patchLab ? () => { setSelfHostOpen(false); setLabOpen(true); } : null} />}
       {patchLab && <PatchLab config={patchLab} hidden={!labOpen} />}
       {issueConnect && <IssueConnect hidden={!issueOpen}
         openNova={patchLab ? () => { setIssueOpen(false); setLabOpen(true); } : null} />}
-      <div hidden={labOpen || issueOpen}>
+      <div hidden={labOpen || issueOpen || selfHostOpen}>
       <div className="intro">
         <p className="eyebrow">Operator console <span aria-hidden="true">/</span> Local sandbox</p>
         <h1>Incident replay</h1>

@@ -11,11 +11,12 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .patch_lab import (CASE, EXPECTED, EXPECTATION_APPROVAL, PROTOCOL, assets, build_review,
-                        create_seed, lock_record, replay, replay_approval, verify_evidence)
+                        create_seed, lock_record, nova_model_inputs, replay, replay_approval, verify_evidence)
 from .patch_lab_handler import MAX_HANDLER, compile_handler
 from .patch_lab_provider import apply_edit, model_provenance, request_text, strict_json
 from .run_store import receipt_text, utc_now
 from .sandbox import SampleSources
+from . import self_host_model
 
 MAX_BODY = 32_768
 RUN_ID = r"^[a-f0-9]{32}$"
@@ -42,6 +43,8 @@ class SourceInput(RunInput):
 
 class CandidateInput(RunInput):
     handler: str | None = Field(default=None, max_length=MAX_HANDLER)
+    model_provider: Literal["codex", "openai"] | None = None
+    consent: bool = False
 
 
 class ReplayInput(RunInput):
@@ -111,6 +114,7 @@ def patch_lab_router(provider):
     @router.get("")
     async def info():
         return {"enabled": True, "model": None if provider is None else provider.model,
+                "hosted_models": self_host_model.available(),
                 "expected": EXPECTED, "proposal_sha256": CASE.digest, "baseline_handler": source.activation.decode()}
 
     @router.post("/lock")
@@ -155,19 +159,27 @@ def patch_lab_router(provider):
             exchange = None
             try:
                 if run.source == "developer":
-                    if args.handler is None:
+                    if args.handler is None or args.model_provider is not None or args.consent:
                         raise ValueError("Paste one supported developer handler. No model was called.")
                     handler = args.handler
                 else:
                     if args.handler is not None:
                         raise ValueError("A model request cannot include a developer handler.")
-                    if provider is None:
-                        raise ValueError("Local generation is not configured. No fallback was used.")
-                    payload = request_text(provider.model, source.activation, run.record["expected"], run.baseline)
-                    response = await asyncio.to_thread(provider.complete, payload)
-                    exchange = {"port": provider.port, "model": provider.model, "request": payload, "response": response}
+                    if args.model_provider is not None:
+                        if not args.consent:
+                            raise ValueError('Approve sharing the reviewed workspace context with this provider before generating.')
+                        instruction, choices = nova_model_inputs(source.activation, run.record, run.baseline)
+                        generated = await self_host_model.choose(args.model_provider, instruction, choices)
+                        exchange = {'provider': args.model_provider, 'response': generated['response']}
+                        edit = generated['choice']
+                    else:
+                        if provider is None:
+                            raise ValueError("Local generation is not configured. No fallback was used.")
+                        payload = request_text(provider.model, source.activation, run.record["expected"], run.baseline)
+                        response = await asyncio.to_thread(provider.complete, payload)
+                        exchange = {"port": provider.port, "model": provider.model, "request": payload, "response": response}
+                        edit, _ = model_provenance(provider.port, provider.model, source.activation, payload, response)
                     save(journal(request), f"{args.run_id}-{run.revision}-exchange.json", exchange)
-                    edit, _ = model_provenance(provider.port, provider.model, source.activation, payload, response)
                     handler = compile_handler(apply_edit(source.activation, edit), source.activation).decode()
                 review = build_review(run.record, run.baseline, run.revision, source, handler, exchange)
             except ValueError as exc:

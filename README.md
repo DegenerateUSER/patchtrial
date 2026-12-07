@@ -96,6 +96,8 @@ For an opt-in local workflow that verifies a developer-supplied or locally gener
 
 To preview a public issue and approve a scoped local replay for a reviewed case, see [Connect a GitHub issue](docs/issue-connect.md).
 
+For GitHub access, developer-supplied branch or folder candidates, and model connections on your own runner, see [Run PatchTrial on your own machine](docs/self-host.md).
+
 ### Authenticated operator console
 
 Create a private state directory and issue one credential per operator. Hand each operator their generated password through a private channel. The credential file stores only the digests.

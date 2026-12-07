@@ -11,7 +11,8 @@ from .fixtures import approve, digest, propose
 from .generate import OUTPUT
 from .oracle import seed
 from .patch_lab_handler import compile_handler
-from .patch_lab_provider import apply_edit, model_provenance, request_text
+from .patch_lab_provider import apply_edit, model_provenance, offered_edits, request_text, strict_json
+from .self_host_model import choice_provenance
 from .sandbox import APP, SampleSources
 
 PROTOCOL = "patchtrial-nova-patch/v1"
@@ -61,15 +62,30 @@ def seed_fingerprint(seed_bytes):
         return sha("\n".join(db.iterdump()).encode())
 
 
+def nova_model_inputs(original, lock, baseline):
+    request = strict_json(request_text('nova', original, lock['expected'], baseline))
+    instruction = request['messages'][0]['content'] + '\n' + request['messages'][1]['content']
+    return instruction, tuple(offered_edits(original))
+
+
 def build_review(lock, baseline, revision, original, handler: str, exchange=None):
     if exchange is None:
         provenance = {"source": "developer", "model_calls": 0}
     else:
-        port, model = exchange["port"], exchange["model"]
-        request, response = exchange["request"], exchange["response"]
-        if request != request_text(model, original.activation, lock["expected"], baseline):
-            raise ValueError("The saved local request does not match the locked inputs.")
-        edit, provenance = model_provenance(port, model, original.activation, request, response)
+        if 'provider' in exchange:
+            if set(exchange) != {'provider', 'response'}:
+                raise ValueError('Malformed hosted model exchange.')
+            instruction, choices = nova_model_inputs(original.activation, lock, baseline)
+            evidence = choice_provenance(exchange['provider'], instruction, choices, exchange['response'])
+            edit = evidence.pop('choice')
+            provenance = evidence | {'source': 'model', 'model_calls': 1, 'edit': edit,
+                                     'protocol': 'hosted-ast-edit/v1'}
+        else:
+            port, model = exchange["port"], exchange["model"]
+            request, response = exchange["request"], exchange["response"]
+            if request != request_text(model, original.activation, lock["expected"], baseline):
+                raise ValueError("The saved local request does not match the locked inputs.")
+            edit, provenance = model_provenance(port, model, original.activation, request, response)
         if handler != compile_handler(apply_edit(original.activation, edit), original.activation).decode():
             raise ValueError("The candidate does not match the model's returned edit.")
     compiled = compile_handler(handler, original.activation)

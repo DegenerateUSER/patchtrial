@@ -7,13 +7,14 @@ import styles from "./patch-lab.module.css";
 
 const apiPath = "/api/patch-lab";
 type Endpoint = "" | "/lock" | "/source" | "/candidate" | "/replay" | `/receipts/${string}`;
-type RequestOptions = { payload?: Record<string, string | number>; signal?: AbortSignal };
-type Config = { model: string | null; expected: ExpectedState; proposal_sha256: string; baseline_handler: string };
+type RequestOptions = { payload?: Record<string, string | number | boolean>; signal?: AbortSignal };
+type ModelSource = "local" | "codex" | "openai";
+type Config = { model: string | null; hosted_models: { codex: boolean; openai: boolean }; expected: ExpectedState; proposal_sha256: string; baseline_handler: string };
 type Source = "developer" | "model";
 type Observation = Pick<BuildRun, "verdict" | "http_statuses" | "states_after_each_attempt" | "control_passed"> & { reason?: string };
 type Run = { run_id: string; expectation_approval_sha256: string; baseline: Observation; source: Source; revision: number };
 type SourceSelection = Pick<Run, "source" | "revision">;
-type Provenance = { source: Source; model?: string; completion_id?: string; edit?: string; model_calls: number };
+type Provenance = { source: Source; provider?: Exclude<ModelSource, "local">; model?: string; completion_id?: string; edit?: string; model_calls: number };
 type Review = { review_sha256: string; handler_sha256: string; handler: string; diff: string; provenance: Provenance };
 type Candidate = { revision: number } & ({ review: Review } | { status: "HOLD"; reason: string });
 type Receipt = {
@@ -60,13 +61,15 @@ export function usePatchLabAvailability() {
     const abort = new AbortController();
     labJson<unknown>("", { signal: abort.signal }).then((data) => {
       if (abort.signal.aborted || !isRecord(data) || data.enabled !== true) return;
-      const { model, expected, proposal_sha256, baseline_handler } = data;
+      const { model, expected, proposal_sha256, baseline_handler, hosted_models } = data;
       if ((model !== null && typeof model !== "string") || typeof proposal_sha256 !== "string"
         || typeof baseline_handler !== "string" || !isRecord(expected)) return;
       const { activation_id, customer_id, workspace_count, workspace_status } = expected;
       if (typeof activation_id !== "string" || typeof customer_id !== "string" || typeof workspace_status !== "string"
         || typeof workspace_count !== "number" || !Number.isSafeInteger(workspace_count) || workspace_count < 0) return;
-      setConfig({ model, proposal_sha256, baseline_handler, expected: { activation_id, customer_id, workspace_count, workspace_status } });
+      const hosted = hosted_models && typeof hosted_models === "object" ? hosted_models as Record<string, unknown> : {};
+      setConfig({ model, proposal_sha256, baseline_handler,
+        hosted_models: {codex: hosted.codex === true, openai: hosted.openai === true}, expected: { activation_id, customer_id, workspace_count, workspace_status } });
     }).catch(() => { /* Older and disabled deployments keep the guided console unchanged. */ });
     return () => abort.abort();
   }, []);
@@ -91,7 +94,7 @@ function Digest({ label, value }: { label: string; value: string }) {
 
 function Attribution({ provenance }: { provenance: Provenance }) {
   return <p className={`panel-description ${styles.wrap}`}>
-    {provenance.source === "developer" ? "Developer patch" : <>PatchTrial model{provenance.model && <>: <code>{provenance.model}</code></>}</>}
+    {provenance.source === "developer" ? "Developer patch" : <>{provenance.provider === "codex" ? "Codex subscription" : provenance.provider === "openai" ? "OpenAI API key" : "PatchTrial model"}{provenance.model && <>: <code>{provenance.model}</code></>}</>}
     {` · ${provenance.model_calls} model ${provenance.model_calls === 1 ? "call" : "calls"}`}
     {provenance.edit && <> · Edit <code>{provenance.edit}</code></>}
     {provenance.completion_id && <> · Completion <code>{provenance.completion_id}</code></>}
@@ -126,6 +129,8 @@ function ReplayEvidence({ title, observation }: { title: string; observation: Ob
 export function PatchLab({ config, hidden }: { config: Config; hidden: boolean }) {
   const [run, setRun] = useState<Run | null>(null);
   const [draft, setDraft] = useState("");
+  const [modelSource, setModelSource] = useState<ModelSource>(config.model ? "local" : "codex");
+  const [consent, setConsent] = useState(false);
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [replay, setReplay] = useState<Replay | null>(null);
   const [pending, setPending] = useState(false);
@@ -133,7 +138,8 @@ export function PatchLab({ config, hidden }: { config: Config; hidden: boolean }
   const [error, setError] = useState<string | null>(null);
   const actionLock = useRef(false);
 
-  const { expected, model, proposal_sha256, baseline_handler } = config;
+  const { expected, model, proposal_sha256, baseline_handler, hosted_models } = config;
+  const modelReady = modelSource === "local" ? model !== null : hosted_models[modelSource] && consent;
   const baselineReady = run !== null && baselineReproduced(run.baseline);
   const reviewed = candidate && "review" in candidate ? candidate : null;
   const hold = candidate && "status" in candidate ? candidate : null;
@@ -168,6 +174,7 @@ export function PatchLab({ config, hidden }: { config: Config; hidden: boolean }
     void perform("Locking the expectation and replaying the baseline…", async () => {
       setRun(null);
       setDraft("");
+      setConsent(false);
       clearCandidate();
       const next = await labJson<Run & { source: "developer"; revision: 0 }>("/lock", { payload: { proposal_sha256 } });
       setRun(next);
@@ -177,10 +184,11 @@ export function PatchLab({ config, hidden }: { config: Config; hidden: boolean }
   }
 
   function selectSource(source: Source) {
-    if (!run || !baselineReady || source === run.source || (source === "model" && model === null)) return;
+    if (!run || !baselineReady || source === run.source) return;
     void perform("Switching patch source…", async () => {
       clearCandidate();
       if (run.source === "developer") setDraft("");
+      setConsent(false);
       const next = await labJson<SourceSelection>("/source", { payload: { run_id: run.run_id, revision: run.revision, source } });
       setRun({ ...run, revision: next.revision, source: next.source });
       return next.source === "developer" ? "Developer patch selected." : "PatchTrial model selected.";
@@ -196,8 +204,13 @@ export function PatchLab({ config, hidden }: { config: Config; hidden: boolean }
   }
 
   function stageCandidate() {
-    if (!run || !baselineReady || (run.source === "developer" ? !draft.trim() : model === null)) return;
-    const payload = { run_id: run.run_id, revision: run.revision, ...(run.source === "developer" ? { handler: draft } : {}) };
+    if (!run || !baselineReady || (run.source === "developer" ? !draft.trim() : !modelReady)) return;
+    const payload: Record<string, string | number | boolean> = { run_id: run.run_id, revision: run.revision };
+    if (run.source === "developer") payload.handler = draft;
+    else if (modelSource !== "local") {
+      payload.model_provider = modelSource;
+      payload.consent = consent;
+    }
     void perform(run.source === "developer" ? "Preparing the developer patch for review…" : "Generating a patch for review…", async () => {
       clearCandidate();
       const next = await labJson<Candidate>("/candidate", { payload });
@@ -276,14 +289,10 @@ export function PatchLab({ config, hidden }: { config: Config; hidden: boolean }
               <input type="radio" name="patch-lab-source" checked={run.source === "developer"} onChange={() => selectSource("developer")} />
               Use a developer’s patch
             </label>
-            <label className={styles.source} data-selected={run.source === "model"} data-unavailable={model === null}>
-              <input type="radio" name="patch-lab-source" checked={run.source === "model"} disabled={model === null}
-                aria-describedby="patch-lab-model-info" onChange={() => selectSource("model")} />
+            <label className={styles.source} data-selected={run.source === "model"}>
+              <input type="radio" name="patch-lab-source" checked={run.source === "model"} onChange={() => selectSource("model")} />
               Generate a patch with PatchTrial
             </label>
-            <p className={`muted ${styles.wrap}`} id="patch-lab-model-info">
-              {model === null ? "Model generation is not available here." : <>Available model: <code>{model}</code></>}
-            </p>
           </fieldset>
           <form onSubmit={(event) => { event.preventDefault(); stageCandidate(); }}>
             {run.source === "developer" ? <>
@@ -292,10 +301,26 @@ export function PatchLab({ config, hidden }: { config: Config; hidden: boolean }
               <textarea className={styles.editor} id="patch-lab-handler" aria-describedby="patch-lab-handler-help"
                 value={draft} onChange={(event) => editDraft(event.currentTarget.value)} disabled={pending} rows={9}
                 spellCheck={false} autoComplete="off" autoCapitalize="off" wrap="off" />
-            </> : <p className="panel-description">Generate a candidate to review before approving replay.</p>}
+            </> : <>
+              <label className="field" htmlFor="patch-lab-model">Model connection</label>
+              <select id="patch-lab-model" value={modelSource} disabled={pending} onChange={(event) => {
+                setModelSource(event.target.value as ModelSource); setConsent(false); clearCandidate();
+              }}>
+                <option value="codex">Use my Codex subscription</option>
+                <option value="openai">Bring an OpenAI API key</option>
+                {model && <option value="local">Configured local demo model</option>}
+              </select>
+              {modelSource === "local" && <p className="muted">Available model <code>{model}</code></p>}
+              {modelSource === "codex" && !hosted_models.codex && <p className="panel-description">Sign into Codex CLI on the runner and set <code>PATCHTRIAL_CODEX_HOME</code>.</p>}
+              {modelSource === "openai" && !hosted_models.openai && <p className="panel-description">Set <code>PATCHTRIAL_OPENAI_API_KEY</code> and <code>PATCHTRIAL_OPENAI_MODEL</code> on the runner.</p>}
+              {modelSource !== "local" && hosted_models[modelSource] && <label className="field">
+                <input type="checkbox" checked={consent} disabled={pending} onChange={(event) => { setConsent(event.target.checked); clearCandidate(); }} />
+                {" "}Send this reviewed sample to the selected provider for one generation request.
+              </label>}
+            </>}
             <div className="actions">
               <button className={reviewed ? "button" : "button primary"} type="submit"
-                disabled={pending || (run.source === "developer" ? !draft.trim() : model === null)}>
+                disabled={pending || (run.source === "developer" ? !draft.trim() : !modelReady)}>
                 {run.source === "developer" ? "Review developer patch" : "Generate candidate"}
               </button>
             </div>

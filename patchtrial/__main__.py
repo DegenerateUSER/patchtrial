@@ -4,6 +4,7 @@ import asyncio
 from hashlib import sha256
 import itertools
 import json
+import os
 from pathlib import Path
 import sys
 import time
@@ -73,6 +74,15 @@ def main():
     serve.add_argument("--issue-connect", action="store_true", help="Enable anonymous public GitHub issue intake")
     serve.add_argument("--issue-datasette-git-dir", type=Path, help="Staged trusted Git objects for reviewed Datasette #1681")
     serve.add_argument("--issue-datasette-python", type=Path, help="Reviewed Datasette #1681 venv's bin/python")
+    serve.add_argument("--self-host", action="store_true", help="Enable the bounded self-host console on a separate loopback port")
+    serve.add_argument("--self-host-github", choices=("anonymous", "gh", "app"), help="Operator-selected GitHub read mode (default anonymous)")
+    serve.add_argument("--self-host-app-repo", action="append", default=[], metavar="OWNER/REPO", help="Allowed GitHub App repository, repeatable")
+    serve.add_argument("--self-host-datasette-git-dir", type=Path, help="Trusted staged bare Git repository for Datasette")
+    serve.add_argument("--self-host-datasette-python", type=Path, help="Staged reviewed Datasette venv's bin/python")
+    serve.add_argument("--self-host-snapshot", action="append", nargs=3, default=[], metavar=("ID", "GIT_DIR", "COMMIT"),
+                       help="Enroll an exact commit from an operator-selected bare Git folder; repeatable")
+    serve.add_argument("--self-host-folder", action="append", nargs=2, default=[], metavar=("ID", "PATH"),
+                       help="Enroll a local working folder to compare with the reviewed Datasette tree; repeatable")
     operators = commands.add_parser("operators", help="Create operator credentials for the loopback console")
     operators.add_argument("--file", type=Path, required=True, help="New private operator file")
     operators.add_argument("names", nargs="+", help="Distinct lowercase operator names")
@@ -156,8 +166,8 @@ def main():
                 (args.synapse_cli, args.review_vendor, args.review_inputs, args.catalog_selector)):
             parser.error("Reviewed replay options require --team-config")
         if args.patch_lab and (args.state_dir is None or args.port == 18770 or any(
-                item is not None for item in (args.team_config, args.operators_file, args.model))):
-            parser.error("--patch-lab requires a separate --state-dir and port, without team, operator or planner mode")
+                item is not None for item in (args.team_config, args.model)) or (args.operators_file is not None and not args.self_host)):
+            parser.error("--patch-lab requires a separate --state-dir and port, without team or planner mode")
         if ((args.patch_model_port is None) != (args.patch_model is None) or args.patch_model_port == args.port
                 or (args.patch_model is not None and not args.patch_lab)):
             parser.error("Provide --patch-model and --patch-model-port together on a separate port with --patch-lab")
@@ -167,6 +177,18 @@ def main():
         if ((args.issue_datasette_git_dir is None) != (args.issue_datasette_python is None)
                 or (args.issue_datasette_python is not None and not args.issue_connect)):
             parser.error("Provide both staged Datasette paths together with --issue-connect")
+        if args.self_host and (args.state_dir is None or args.port in (18091, 18770, 18771, 18773)
+                or args.issue_connect or args.team_config is not None or args.model is not None):
+            parser.error("--self-host requires its own --state-dir and port, without team, issue-connect or planner mode")
+        if not args.self_host and any((args.self_host_github, args.self_host_app_repo,
+                                      args.self_host_datasette_git_dir, args.self_host_datasette_python, args.self_host_snapshot, args.self_host_folder)):
+            parser.error("Self-host source options require --self-host")
+        if (args.self_host_datasette_git_dir is None) != (args.self_host_datasette_python is None):
+            parser.error("Provide both staged Datasette runtime paths together")
+        if args.self_host_github in ("gh", "app") and args.operators_file is None:
+            parser.error("Authenticated GitHub reads require a local --operators-file")
+        if args.self_host_app_repo and args.self_host_github != "app":
+            parser.error("The GitHub App allowlist requires --self-host-github app")
         import uvicorn
         from .operators import Operators
         from .planner import LocalPlanner
@@ -183,6 +205,31 @@ def main():
                 from .issue_connect_replay import DatasetteRuntime
 
                 issue_runtime = DatasetteRuntime(args.issue_datasette_git_dir, args.issue_datasette_python)
+            self_host = None
+            if args.self_host:
+                from .issue_connect_replay import DatasetteRuntime
+                from .self_host_api import SelfHostConfig
+                from .self_host_github import GitHubSource
+                from .self_host_profile import LocalFolder, LocalSnapshot
+
+                mode = args.self_host_github or "anonymous"
+                github = GitHubSource(mode, tuple(args.self_host_app_repo),
+                                      os.environ.get("PATCHTRIAL_GITHUB_APP_TOKEN") if mode == "app" else None)
+                runtime = (DatasetteRuntime(args.self_host_datasette_git_dir, args.self_host_datasette_python)
+                           if args.self_host_datasette_git_dir is not None else None)
+                snapshots = {}
+                for ident, folder, commit in args.self_host_snapshot:
+                    if ident in snapshots:
+                        raise ValueError("Snapshot IDs must be unique")
+                    snapshots[ident] = LocalSnapshot(Path(folder), commit)
+                for ident, folder in args.self_host_folder:
+                    if ident in snapshots or runtime is None:
+                        raise ValueError("Working folders require unique IDs and the staged Datasette runtime")
+                    path = Path(folder).absolute()
+                    if not path.is_dir() or path.is_symlink():
+                        raise ValueError("Enroll an existing working directory")
+                    snapshots[ident] = LocalFolder(path, runtime.git_dir)
+                self_host = SelfHostConfig(github, runtime, snapshots)
             operator_config = None if args.operators_file is None else Operators.load(args.operators_file)
             team = None
             if args.team_config is not None:
@@ -197,7 +244,7 @@ def main():
         state_dir = args.state_dir or Path.home() / ".local" / "state" / "patchtrial"
         uvicorn.run(create_app(planner=planner, state_dir=state_dir, operators=operator_config, team=team,
                                patch_lab=args.patch_lab, patch_provider=patch_provider,
-                               issue_connect=args.issue_connect, issue_runtime=issue_runtime),
+                               issue_connect=args.issue_connect, issue_runtime=issue_runtime, self_host=self_host),
                     host="127.0.0.1", port=args.port, proxy_headers=False, access_log=False)
         return 0
     if args.command == "burn-in":
