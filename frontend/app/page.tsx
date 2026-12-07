@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { checkBrowserSession, endBrowserSession, sessionExpired } from "../lib/browser-session";
 import { fetchApi, plannerLabel, type Approval, type CaseCatalog, type Proposal, type Trial } from "../lib/trial";
 import { receiptLocation, type ReceiptLocation } from "../lib/team-receipt";
+import { PatchLab, usePatchLabAvailability } from "./patch-lab";
 import { TrialEvidence } from "./trial-evidence";
 import { getTeam, SavedTeamReceipt, TeamWorkspace, type Team } from "./team-workspace";
 import { SignIn } from "./sign-in";
@@ -92,6 +93,8 @@ function ConsoleWorkspace({ sessionControl }: { sessionControl: ReactNode }) {
 }
 
 function DemoConsole({ openTeam, sessionControl }: { openTeam?: () => void; sessionControl: ReactNode }) {
+  const patchLab = usePatchLabAvailability();
+  const [labOpen, setLabOpen] = useState(false);
   const [catalog, setCatalog] = useState<CaseCatalog | null>(null);
   const [caseId, setCaseId] = useState("");
   const [alertDraft, setAlertDraft] = useState("");
@@ -213,11 +216,17 @@ function DemoConsole({ openTeam, sessionControl }: { openTeam?: () => void; sess
         <Wordmark />
         <div className="topbar-end">
           {openTeam && <button className="button small" type="button" onClick={openTeam}>Team inbox</button>}
-          <span id="mode" className="mode" title={mode}><i aria-hidden="true" />{plannerLabel(mode)}</span>
-          <button id="reset" className="button small" type="button" disabled={!catalog || busy} onClick={reset}>Reset console</button>
+          {patchLab && <button className="button small" type="button" aria-controls="workspace-patch-lab" aria-expanded={labOpen}
+            onClick={() => setLabOpen((open) => !open)}>{labOpen ? "Back to guided demo" : "Workspace Patch Lab"}</button>}
+          {!labOpen && <>
+            <span id="mode" className="mode" title={mode}><i aria-hidden="true" />{plannerLabel(mode)}</span>
+            <button id="reset" className="button small" type="button" disabled={!catalog || busy} onClick={reset}>Reset console</button>
+          </>}
           {sessionControl}
         </div>
       </header>
+      {patchLab && <PatchLab config={patchLab} hidden={!labOpen} />}
+      <div hidden={labOpen}>
       <div className="intro">
         <p className="eyebrow">Operator console <span aria-hidden="true">/</span> Local sandbox</p>
         <h1>Incident replay</h1>
@@ -288,6 +297,7 @@ function DemoConsole({ openTeam, sessionControl }: { openTeam?: () => void; sess
         <TrialEvidence result={trial} />
       </div>
       <footer>Synapse-generated MCP tools · Independent SQLite verification · No production writes</footer>
+      </div>
     </main>
   );
 }

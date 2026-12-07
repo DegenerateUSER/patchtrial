@@ -30,6 +30,7 @@ from .planner import LocalPlanner, PlannerHold, PlannerUnavailable
 from .run_store import RunStore, utc_now
 
 if TYPE_CHECKING:
+    from .patch_lab_provider import LocalPatchProvider
     from .team_api import TeamService
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -106,9 +107,13 @@ def release_identity(console_dir: Path):
 
 def create_app(*, planner: LocalPlanner | None = None, console_dir: Path = CONSOLE,
                state_dir: Path | None = None, operators: Operators | None = None,
-               team: "TeamService | None" = None) -> FastAPI:
+               team: "TeamService | None" = None, patch_lab: bool = False,
+               patch_provider: "LocalPatchProvider | None" = None) -> FastAPI:
     if team is not None and (operators is None or state_dir is None or planner is not None):
         raise ValueError("Team mode requires named operators and explicit durable state, and does not support model planning")
+    if (patch_lab and (team is not None or operators is not None or planner is not None)
+            or patch_provider is not None and not patch_lab):
+        raise ValueError("The Nova Patch Lab is opt-in and separate from team, operator and model planning modes")
 
     @asynccontextmanager
     async def lifespan(app):
@@ -128,6 +133,10 @@ def create_app(*, planner: LocalPlanner | None = None, console_dir: Path = CONSO
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"], www_redirect=False)
     if team is not None:
         app.include_router(team.router())
+    if patch_lab:
+        from .patch_lab_api import patch_lab_router
+
+        app.include_router(patch_lab_router(patch_provider))
     assets = console_dir / "_next" / "static"
     if assets.is_dir():
         app.mount("/_next/static", StaticFiles(directory=assets), name="next-assets")

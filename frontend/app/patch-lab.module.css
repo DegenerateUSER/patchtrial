@@ -1,0 +1,71 @@
+.sources {
+  display: grid;
+  gap: .4rem;
+  min-inline-size: 0;
+  margin: .65rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.source {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 44px;
+  padding: .45rem .65rem;
+  background: var(--raised);
+  border: 1px solid var(--stroke);
+  border-radius: 7px;
+  font-size: .85rem;
+  cursor: pointer;
+}
+
+.source[data-selected="true"] { border-color: var(--accent); }
+.sources:disabled .source, .source[data-unavailable="true"] { opacity: .55; cursor: default; }
+.source input { flex: none; margin: 0; accent-color: var(--accent); }
+.source input:focus-visible, .codeBlock:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.editor, .codeBlock {
+  display: block;
+  max-width: 100%;
+  margin: .35rem 0 0;
+  padding: .55rem .65rem;
+  border: 1px solid var(--stroke);
+  border-radius: 7px;
+  background: var(--raised);
+  color: var(--ink);
+  font: .79rem/1.45 var(--mono);
+}
+
+.editor { width: 100%; min-height: 7rem; resize: vertical; }
+.editor:disabled { opacity: .55; }
+.codeBlock { overflow: auto; max-height: 19rem; white-space: pre; }
+.codeBlock code { font-size: inherit; overflow-wrap: normal; }
+
+.digests { display: grid; gap: .3rem; margin: .55rem 0 0; }
+.digests dt { color: var(--muted); font-size: .76rem; }
+.digests dd { margin: 0; font-size: .86rem; }
+.wrap { overflow-wrap: anywhere; }
+
+.attempts {
+  width: 100%;
+  margin: .55rem 0 .35rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: .78rem;
+}
+
+.attempts caption { text-align: left; padding-bottom: .15rem; color: var(--muted); }
+.attempts th, .attempts td {
+  padding: .25rem .3rem .25rem 0;
+  border-bottom: 1px solid var(--stroke);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.attempts thead th { color: var(--muted); font-weight: 600; }
+.attempts tbody { font-family: var(--mono); }
+
+.subsection { margin-top: .85rem; padding-top: .8rem; border-top: 1px solid var(--stroke); }
+.subsection h3 { font-size: 1rem; font-weight: 650; }
+.download { display: inline-flex; align-items: center; text-decoration: none; }
+.download[aria-disabled="true"] { opacity: .55; }

@@ -92,6 +92,8 @@ Open `http://127.0.0.1:8765`. The Next.js App Router build exports into `fronten
 
 Use a trusted local machine. Don't expose the console on your network or turn the runner into a service for untrusted candidate code. `--case control` is a meaningful negative control: it returns HOLD and exits 2 without testing candidates, because the reported failure did not occur.
 
+For an opt-in local workflow that verifies a developer-supplied or locally generated Nova activation patch, see the [Workspace Patch Lab](docs/nova-patch-lab.md).
+
 ### Authenticated operator console
 
 Create a private state directory and issue one credential per operator. Hand each operator their generated password through a private channel. The credential file stores only the digests.

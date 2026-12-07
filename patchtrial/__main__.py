@@ -1,6 +1,7 @@
 """Run or screen-share the local PatchTrial demo."""
 import argparse
 import asyncio
+from hashlib import sha256
 import itertools
 import json
 from pathlib import Path
@@ -66,6 +67,9 @@ def main():
     pr_cli.add_runtime_options(serve)
     serve.add_argument("--model-port", type=int, help="Opt in to a loopback-only local model runtime")
     serve.add_argument("--model", help="Model alias served by the explicitly configured local runtime")
+    serve.add_argument("--patch-lab", action="store_true", help="Enable the isolated Nova workspace Patch Lab")
+    serve.add_argument("--patch-model-port", type=int, help="Loopback inference port for Patch Lab generation")
+    serve.add_argument("--patch-model", help="Exact local model alias for Patch Lab generation")
     operators = commands.add_parser("operators", help="Create operator credentials for the loopback console")
     operators.add_argument("--file", type=Path, required=True, help="New private operator file")
     operators.add_argument("names", nargs="+", help="Distinct lowercase operator names")
@@ -87,7 +91,26 @@ def main():
     receipt.add_argument("receipt", type=Path, help="An unmodified downloaded JSON receipt")
     receipt.add_argument("--sha256", required=True, help="Independently recorded SHA-256 of the exact download bytes")
     receipt.add_argument("--format", choices=("json", "markdown"), default="json", help="Markdown omits private fields")
+    patch_receipt = commands.add_parser("verify-patch-lab", help="Recompute a saved Nova Patch Lab verdict without replay")
+    patch_receipt.add_argument("receipt", type=Path)
+    patch_receipt.add_argument("--sha256", required=True, help="Recorded exact receipt byte digest")
     args = parser.parse_args()
+    if args.command == "verify-patch-lab":
+        from .patch_lab import verify_evidence
+        from .patch_lab_provider import strict_json
+
+        try:
+            with args.receipt.open("rb") as f:
+                raw = f.read(131_073)
+            if len(raw) > 131_072 or sha256(raw).hexdigest() != args.sha256:
+                raise ValueError("Patch Lab receipt size or SHA-256 mismatch")
+            saved = strict_json(raw)
+            result = verify_evidence(saved)
+        except (OSError, ValueError, TypeError, KeyError, IndexError, RecursionError) as exc:
+            parser.error(f"Patch Lab evidence rejected: {exc}")
+        print(json.dumps({"status": result, "receipt_sha256": args.sha256,
+                          "handler_sha256": saved["review"]["handler_sha256"]}, sort_keys=True))
+        return 0
     if args.command == "review-pr":
         try:
             return pr_cli.command(args)
@@ -129,12 +152,23 @@ def main():
         if args.team_config is None and any(item is not None for item in
                 (args.synapse_cli, args.review_vendor, args.review_inputs, args.catalog_selector)):
             parser.error("Reviewed replay options require --team-config")
+        if args.patch_lab and (args.state_dir is None or args.port == 18770 or any(
+                item is not None for item in (args.team_config, args.operators_file, args.model))):
+            parser.error("--patch-lab requires a separate --state-dir and port, without team, operator or planner mode")
+        if ((args.patch_model_port is None) != (args.patch_model is None) or args.patch_model_port == args.port
+                or (args.patch_model is not None and not args.patch_lab)):
+            parser.error("Provide --patch-model and --patch-model-port together on a separate port with --patch-lab")
         import uvicorn
         from .operators import Operators
         from .planner import LocalPlanner
         from .web import create_app
         try:
             planner = None if args.model_port is None else LocalPlanner(args.model_port, args.model)
+            patch_provider = None
+            if args.patch_model_port is not None and args.patch_model is not None:
+                from .patch_lab_provider import LocalPatchProvider
+
+                patch_provider = LocalPatchProvider(args.patch_model_port, args.patch_model)
             operator_config = None if args.operators_file is None else Operators.load(args.operators_file)
             team = None
             if args.team_config is not None:
@@ -147,7 +181,8 @@ def main():
         except (OSError, ValueError) as exc:
             parser.error(str(exc))
         state_dir = args.state_dir or Path.home() / ".local" / "state" / "patchtrial"
-        uvicorn.run(create_app(planner=planner, state_dir=state_dir, operators=operator_config, team=team),
+        uvicorn.run(create_app(planner=planner, state_dir=state_dir, operators=operator_config, team=team,
+                               patch_lab=args.patch_lab, patch_provider=patch_provider),
                     host="127.0.0.1", port=args.port, proxy_headers=False, access_log=False)
         return 0
     if args.command == "burn-in":
